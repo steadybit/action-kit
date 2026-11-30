@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk/state_persister"
@@ -285,7 +286,7 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 
 	recordHeartbeat(parsedBody.ExecutionId)
 
-	if stopEvent := getStopEvent(parsedBody.ExecutionId); stopEvent != nil {
+	if stopEvent := getStopEvent(parsedBody.ExecutionId); stopEvent != nil && stopEvent.result == nil {
 		exthttp.WriteBody(w, action_kit_api.StatusResult{
 			Completed: true,
 			Error: &action_kit_api.ActionKitError{
@@ -370,6 +371,11 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 	stopMonitorHeartbeat(parsedBody.ExecutionId)
 
 	if stopEvent := getStopEvent(parsedBody.ExecutionId); stopEvent != nil {
+		if stopEvent.result != nil {
+			log.Debug().Str("actionId", a.description.Id).Str("executionId", parsedBody.ExecutionId.String()).Msg("Action already stopped, returning the previous result.")
+			exthttp.WriteBody(w, stopEvent.result)
+			return
+		}
 		exthttp.WriteBody(w, action_kit_api.StopResult{
 			Error: &action_kit_api.ActionKitError{
 				Title: fmt.Sprintf("Action was stopped by extension %s", stopEvent.reason),
@@ -397,6 +403,9 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 			exthttp.WriteError(w, extension_kit.ToError("Failed to stop action.", err))
 		}
 		return
+	}
+	if parsedBody.ExecutionId != uuid.Nil {
+		markAsStoppedByRequest(parsedBody.ExecutionId, result)
 	}
 
 	folder := fmt.Sprintf("/tmp/steadybit/%v", parsedBody.ExecutionId)

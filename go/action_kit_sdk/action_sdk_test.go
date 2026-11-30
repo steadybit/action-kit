@@ -1,12 +1,19 @@
 package action_kit_sdk
 
 import (
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"runtime"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/stretchr/testify/assert"
 )
 
 // TestMonitorHeartbeat_restart_does_not_leak_goroutines verifies that repeatedly starting a
@@ -69,4 +76,86 @@ func TestHeartbeat_should_not_timeout(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		close(stop)
 	}
+}
+
+type countingStopAction struct {
+	stops   int
+	stopErr error
+}
+
+func (a *countingStopAction) NewEmptyState() struct{} { return struct{}{} }
+func (a *countingStopAction) Describe() action_kit_api.ActionDescription {
+	return action_kit_api.ActionDescription{Id: "test.counting-stop", Kind: action_kit_api.Attack, TimeControl: action_kit_api.TimeControlExternal}
+}
+func (a *countingStopAction) Prepare(context.Context, *struct{}, action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
+	return nil, nil
+}
+func (a *countingStopAction) Start(context.Context, *struct{}) (*action_kit_api.StartResult, error) {
+	return nil, nil
+}
+func (a *countingStopAction) Stop(context.Context, *struct{}) (*action_kit_api.StopResult, error) {
+	a.stops++
+	if a.stopErr != nil {
+		return nil, a.stopErr
+	}
+	return &action_kit_api.StopResult{Messages: &action_kit_api.Messages{{Message: fmt.Sprintf("stop #%d", a.stops)}}}, nil
+}
+
+func sendStop(adapter *actionHttpAdapter[struct{}], executionId uuid.UUID) *httptest.ResponseRecorder {
+	body := fmt.Sprintf(`{"executionId": %q, "state": {}}`, executionId)
+	rec := httptest.NewRecorder()
+	adapter.handleStop(rec, httptest.NewRequest(http.MethodPost, "/stop", nil), []byte(body))
+	return rec
+}
+
+// The agent retries a stop whose request timed out; the retry must get the first stop's
+// result instead of stopping the action again.
+func TestHandleStop_repeated_stop_returns_first_result(t *testing.T) {
+	action := &countingStopAction{}
+	adapter := newActionHttpAdapter[struct{}](action)
+	id := uuid.New()
+
+	first := sendStop(adapter, id)
+	retry := sendStop(adapter, id)
+
+	assert.Equal(t, 1, action.stops)
+	assert.Equal(t, http.StatusOK, retry.Code)
+	assert.JSONEq(t, first.Body.String(), retry.Body.String())
+	assert.Contains(t, retry.Body.String(), "stop #1")
+}
+
+func TestHandleStop_retry_after_failed_stop_stops_again(t *testing.T) {
+	action := &countingStopAction{stopErr: errors.New("boom")}
+	adapter := newActionHttpAdapter[struct{}](action)
+	id := uuid.New()
+
+	assert.Equal(t, http.StatusInternalServerError, sendStop(adapter, id).Code)
+	action.stopErr = nil
+	assert.Equal(t, http.StatusOK, sendStop(adapter, id).Code)
+	assert.Equal(t, 2, action.stops)
+}
+
+func TestHandleStop_without_execution_id_always_stops(t *testing.T) {
+	action := &countingStopAction{}
+	adapter := newActionHttpAdapter[struct{}](action)
+
+	sendStop(adapter, uuid.Nil)
+	sendStop(adapter, uuid.Nil)
+
+	assert.Equal(t, 2, action.stops)
+}
+
+func (a *countingStopAction) Status(context.Context, *struct{}) (*action_kit_api.StatusResult, error) {
+	return &action_kit_api.StatusResult{Completed: false}, nil
+}
+
+func TestHandleStatus_after_stop_request_is_not_reported_as_extension_stop(t *testing.T) {
+	adapter := newActionHttpAdapter[struct{}](&countingStopAction{})
+	id := uuid.New()
+	sendStop(adapter, id)
+
+	rec := httptest.NewRecorder()
+	adapter.handleStatus(rec, httptest.NewRequest(http.MethodPost, "/status", nil), []byte(fmt.Sprintf(`{"executionId": %q, "state": {}}`, id)))
+
+	assert.JSONEq(t, `{"completed": false, "state": {}}`, rec.Body.String(), "status must still ask the action, not report an extension stop")
 }
