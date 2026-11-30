@@ -333,7 +333,18 @@ func runIptablesScripts(ctx context.Context, runner CommandRunner, opts Opts, mo
 	return nil
 }
 
+// runIptablesRestore runs one iptables-restore per table: iptables-restore stops at the first
+// table that fails, so a table whose chain is already gone (e.g. mangle, removed by a previous
+// stop) would otherwise keep the next table (filter) from being reverted.
 func runIptablesRestore(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
+	var errs error
+	for _, table := range splitIptablesTables(script) {
+		errs = errors.Join(errs, runIptablesRestoreTable(ctx, runner, mode, restore, table))
+	}
+	return errs
+}
+
+func runIptablesRestoreTable(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
 	_, err := runner.run(ctx, []string{restore, "-w", "-n"}, script)
 	if err == nil {
 		return nil
@@ -344,6 +355,18 @@ func runIptablesRestore(ctx context.Context, runner CommandRunner, mode mode, re
 	}
 	log.Warn().Err(err).Str("mode", string(mode)).Msgf("%s failed", restore)
 	return err
+}
+
+// splitIptablesTables splits an iptables-restore script at each `*<table>` line.
+func splitIptablesTables(script []string) [][]string {
+	var tables [][]string
+	for _, line := range script {
+		if strings.HasPrefix(line, "*") || len(tables) == 0 {
+			tables = append(tables, nil)
+		}
+		tables[len(tables)-1] = append(tables[len(tables)-1], line)
+	}
+	return tables
 }
 
 // logIptablesScripts emits the prepared iptables-restore scripts at DEBUG
