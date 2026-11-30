@@ -314,6 +314,8 @@ func TestRevert_IptablesChainAlreadyGoneSucceeds(t *testing.T) {
 	// a retried stop runs the delete script again after the first one removed the chains
 	assert.NoError(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts, QdiscSnapshot{}))
 	assert.Error(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: errors.New("iptables-restore: permission denied")}, opts, QdiscSnapshot{}))
+	builtinGone := errors.New("iptables-restore v1.8.11 (nf_tables): Chain 'FORWARD' does not exist\nError occurred at line: 4")
+	assert.Error(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: builtinGone}, opts, QdiscSnapshot{}), "only a chain the revert removes may be missing")
 	_, err := Apply(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts)
 	assert.Error(t, err, "only a revert may ignore it")
 }

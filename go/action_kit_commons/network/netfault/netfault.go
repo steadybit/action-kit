@@ -335,7 +335,11 @@ func runIptablesScripts(ctx context.Context, runner CommandRunner, opts Opts, mo
 
 func runIptablesRestore(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
 	_, err := runner.run(ctx, []string{restore, "-w", "-n"}, script)
-	if err == nil || isIptablesAlreadyReverted(mode, err) {
+	if err == nil {
+		return nil
+	}
+	if isIptablesAlreadyReverted(mode, err, script) {
+		log.Debug().Err(err).Msgf("%s: chain already removed, nothing left to revert", restore)
 		return nil
 	}
 	log.Warn().Err(err).Str("mode", string(mode)).Msgf("%s failed", restore)

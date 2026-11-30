@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,10 +27,6 @@ var (
 		strings.ToLower("Error: Invalid handle."),
 		strings.ToLower("Cannot find device"),
 		strings.ToLower("RTNETLINK answers: No such file or directory"),
-	}
-	// a repeated revert (e.g. the agent retrying a timed-out stop) finds the chains already gone
-	ignoreErrorsIptablesDelete = []string{
-		strings.ToLower("does not exist"),
 	}
 	tcErrorKernelConfig = []string{
 		strings.ToLower("Error: Specified qdisc not found."),
@@ -167,6 +165,16 @@ func contains(ignoreErrors []string, msg string) bool {
 	return false
 }
 
-func isIptablesAlreadyReverted(mode mode, err error) bool {
-	return mode == modeDelete && contains(ignoreErrorsIptablesDelete, strings.ToLower(err.Error()))
+// iptablesMissingChain matches iptables-restore's error for a chain that doesn't exist.
+var iptablesMissingChain = regexp.MustCompile(`Chain '([^']+)' does not exist`)
+
+// isIptablesAlreadyReverted reports whether a revert failed only because a chain the script
+// removes is gone already, e.g. when the agent retries a timed-out stop. A missing chain the
+// script doesn't remove (such as a built-in one) is a real error.
+func isIptablesAlreadyReverted(mode mode, err error, script []string) bool {
+	if mode != modeDelete {
+		return false
+	}
+	m := iptablesMissingChain.FindStringSubmatch(err.Error())
+	return m != nil && slices.Contains(script, "-X "+m[1])
 }
