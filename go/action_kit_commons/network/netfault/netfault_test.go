@@ -5,6 +5,7 @@ package netfault
 
 import (
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -298,4 +299,21 @@ func TestRevert_OfGoneNamespaceRunsNothing(t *testing.T) {
 	assert.NoError(t, Revert(context.Background(), r, opts, QdiscSnapshot{}))
 	assert.Empty(t, r.calls, "must not run commands in a gone namespace")
 	assert.False(t, hasActiveNetfault(ns), "a new namespace reusing the id must not inherit the attack")
+}
+
+func TestRevert_IptablesChainAlreadyGoneSucceeds(t *testing.T) {
+	ipv6Supported = func() bool { return true }
+	defer func() { ipv6Supported = defaultIpv6Supported }()
+
+	opts := &TcpResetOpts{
+		Filter:     Filter{Include: []network.NetWithPortRange{mustParseNetWithPortRange("10.0.0.0/8", "*"), mustParseNetWithPortRange("fd00::/8", "*")}},
+		Interfaces: []string{"eth0"},
+	}
+	chainGone := errors.New("iptables-restore v1.8.11 (nf_tables): Chain 'SB_TCP_RST_default' does not exist\nError occurred at line: 8")
+
+	// a retried stop runs the delete script again after the first one removed the chains
+	assert.NoError(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts, QdiscSnapshot{}))
+	assert.Error(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: errors.New("iptables-restore: permission denied")}, opts, QdiscSnapshot{}))
+	_, err := Apply(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts)
+	assert.Error(t, err, "only a revert may ignore it")
 }
