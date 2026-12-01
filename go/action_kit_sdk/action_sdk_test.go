@@ -159,3 +159,34 @@ func TestHandleStatus_after_stop_request_is_not_reported_as_extension_stop(t *te
 
 	assert.JSONEq(t, `{"completed": false, "state": {}}`, rec.Body.String(), "status must still ask the action, not report an extension stop")
 }
+
+// Stop requests must not push the extension's own stops (e.g. heartbeat timeout) out of stopEvents.
+func TestHandleStop_stop_requests_do_not_evict_extension_stops(t *testing.T) {
+	adapter := newActionHttpAdapter[struct{}](&countingStopAction{})
+	stoppedByExtension := uuid.New()
+	markAsStopped(stoppedByExtension, "heartbeat timeout")
+
+	for range 150 {
+		sendStop(adapter, uuid.New())
+	}
+
+	assert.NotNil(t, getStopEvent(stoppedByExtension))
+}
+
+func TestHandleStop_result_is_forgotten_after_ttl(t *testing.T) {
+	defer func(ttl time.Duration) { stopResultTTL = ttl }(stopResultTTL)
+	stopResultTTL = 10 * time.Millisecond
+	action := &countingStopAction{}
+	adapter := newActionHttpAdapter[struct{}](action)
+	id, other := uuid.New(), uuid.New()
+
+	sendStop(adapter, id)
+	sendStop(adapter, other)
+	time.Sleep(20 * time.Millisecond)
+	sendStop(adapter, id)
+
+	assert.Equal(t, 3, action.stops, "the expired result must not be returned")
+	stopResultsMu.Lock()
+	defer stopResultsMu.Unlock()
+	assert.NotContains(t, stopResults, other, "expired results must be removed")
+}

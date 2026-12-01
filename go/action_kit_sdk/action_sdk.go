@@ -29,6 +29,9 @@ var (
 	statePersister    = state_persister.NewInmemoryStatePersister()
 	stopEvents        = make([]stopEvent, 0, 10)
 	stopEventsMu      sync.Mutex
+	stopResults       = map[uuid.UUID]stopResult{}
+	stopResultsMu     sync.Mutex
+	stopResultTTL     = 1 * time.Minute
 	heartbeatMonitors = sync.Map{}
 )
 
@@ -36,8 +39,11 @@ type stopEvent struct {
 	timestamp   time.Time
 	reason      string
 	executionId uuid.UUID
-	// result is set when a stop request stopped the action, nil when the extension stopped it
-	result *action_kit_api.StopResult
+}
+
+type stopResult struct {
+	result    *action_kit_api.StopResult
+	stoppedAt time.Time
 }
 
 type Action[T any] interface {
@@ -289,23 +295,45 @@ func stopMonitorHeartbeat(executionId uuid.UUID) {
 }
 
 func markAsStopped(executionId uuid.UUID, reason string) {
-	addStopEvent(stopEvent{executionId: executionId, reason: reason, timestamp: time.Now()})
-}
-
-// markAsStoppedByRequest remembers a successful stop request, so a repeated stop for the same
-// execution (the agent retries a stop whose request timed out) gets the same result instead of
-// stopping the action again.
-func markAsStoppedByRequest(executionId uuid.UUID, result *action_kit_api.StopResult) {
-	addStopEvent(stopEvent{executionId: executionId, reason: "stop request", timestamp: time.Now(), result: result})
-}
-
-func addStopEvent(event stopEvent) {
 	stopEventsMu.Lock()
 	defer stopEventsMu.Unlock()
 	if len(stopEvents) > 100 {
 		stopEvents = stopEvents[1:]
 	}
-	stopEvents = append(stopEvents, event)
+	stopEvents = append(stopEvents, stopEvent{
+		executionId: executionId,
+		reason:      reason,
+		timestamp:   time.Now(),
+	})
+}
+
+// rememberStopResult keeps the result of a successful stop request, so a repeated stop for the
+// same execution (the agent retries a stop whose request timed out) gets the same result instead
+// of stopping the action again. Kept apart from stopEvents, which only holds stops the extension
+// made itself.
+func rememberStopResult(executionId uuid.UUID, result *action_kit_api.StopResult) {
+	stopResultsMu.Lock()
+	defer stopResultsMu.Unlock()
+	forgetExpiredStopResults()
+	stopResults[executionId] = stopResult{result: result, stoppedAt: time.Now()}
+}
+
+func getStopResult(executionId uuid.UUID) *action_kit_api.StopResult {
+	stopResultsMu.Lock()
+	defer stopResultsMu.Unlock()
+	forgetExpiredStopResults()
+	if r, ok := stopResults[executionId]; ok {
+		return r.result
+	}
+	return nil
+}
+
+func forgetExpiredStopResults() {
+	for id, r := range stopResults {
+		if time.Since(r.stoppedAt) > stopResultTTL {
+			delete(stopResults, id)
+		}
+	}
 }
 
 func getStopEvent(executionId uuid.UUID) *stopEvent {
