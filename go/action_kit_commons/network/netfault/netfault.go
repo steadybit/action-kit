@@ -325,21 +325,18 @@ func runIptablesScripts(ctx context.Context, runner CommandRunner, opts Opts, mo
 	}
 	logIptablesScripts(mode, v4, v6)
 	if len(v4) > 0 {
-		*outErr = errors.Join(*outErr, runIptablesRestore(ctx, runner, mode, "iptables-restore", v4))
+		if _, restoreErr := runner.run(ctx, []string{"iptables-restore", "-w", "-n"}, v4); restoreErr != nil {
+			log.Warn().Err(restoreErr).Str("mode", string(mode)).Msg("iptables-restore failed")
+			*outErr = errors.Join(*outErr, restoreErr)
+		}
 	}
 	if ipv6Supported() && len(v6) > 0 {
-		*outErr = errors.Join(*outErr, runIptablesRestore(ctx, runner, mode, "ip6tables-restore", v6))
+		if _, restoreErr := runner.run(ctx, []string{"ip6tables-restore", "-w", "-n"}, v6); restoreErr != nil {
+			log.Warn().Err(restoreErr).Str("mode", string(mode)).Msg("ip6tables-restore failed")
+			*outErr = errors.Join(*outErr, restoreErr)
+		}
 	}
 	return nil
-}
-
-func runIptablesRestore(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
-	_, err := runner.run(ctx, []string{restore, "-w", "-n"}, script)
-	if err == nil || isIptablesAlreadyReverted(mode, err) {
-		return nil
-	}
-	log.Warn().Err(err).Str("mode", string(mode)).Msgf("%s failed", restore)
-	return err
 }
 
 // logIptablesScripts emits the prepared iptables-restore scripts at DEBUG

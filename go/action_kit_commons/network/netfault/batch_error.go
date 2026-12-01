@@ -26,10 +26,6 @@ var (
 		strings.ToLower("Cannot find device"),
 		strings.ToLower("RTNETLINK answers: No such file or directory"),
 	}
-	// a repeated revert (e.g. the agent retrying a timed-out stop) finds the chains already gone
-	ignoreErrorsIptablesDelete = []string{
-		strings.ToLower("does not exist"),
-	}
 	tcErrorKernelConfig = []string{
 		strings.ToLower("Error: Specified qdisc not found."),
 		strings.ToLower("Error: Specified qdisc kind is unknown."),
@@ -165,8 +161,4 @@ func contains(ignoreErrors []string, msg string) bool {
 		}
 	}
 	return false
-}
-
-func isIptablesAlreadyReverted(mode mode, err error) bool {
-	return mode == modeDelete && contains(ignoreErrorsIptablesDelete, strings.ToLower(err.Error()))
 }
