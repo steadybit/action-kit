@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.2
+
+- fix(netfault): reverting a network attack can be retried safely
+- fix(netfault): apply and revert each iptables table separately, so one failing table doesn't skip the others
+
 ## 1.16.1
 
 - fix(diskfill): the fill file is unlinked right after it is opened and held open by a holder process until the attack ends, so the filled space is freed even if the extension is terminated during the attack. The holder ends after `Opts.Duration` (also while the fill still runs), on `Stop`, or when the extension dies; `Stop` no longer removes a file. The file shows up in `df`, but not in `ls` or `du`; extensions can show `UnlinkedFileMessage` to tell users. `Opts.Args` no longer takes a path override.

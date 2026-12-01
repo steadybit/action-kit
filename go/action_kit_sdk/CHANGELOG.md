@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+- fix: a repeated stop for the same execution returns the first stop's result instead of stopping again
+- chore(deps): update dependencies
+
 ## 1.3.2
 
 - fix: prevent data races and panics in the action stop/heartbeat handling — guard the shared `stopEvents` slice with a mutex, make `heartbeat.Monitor.Stop` idempotent, and make `RecordHeartbeat` a non-blocking, closed-safe send, so concurrent stop/status/timeout paths can no longer crash the extension (double-close / send-on-closed-channel / slice race)
