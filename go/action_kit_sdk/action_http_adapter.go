@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk/state_persister"
@@ -369,6 +370,12 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 
 	stopMonitorHeartbeat(parsedBody.ExecutionId)
 
+	if result := getStopResult(parsedBody.ExecutionId); result != nil {
+		log.Debug().Str("actionId", a.description.Id).Str("executionId", parsedBody.ExecutionId.String()).Msg("Action already stopped, returning the previous result.")
+		exthttp.WriteBody(w, result)
+		return
+	}
+
 	if stopEvent := getStopEvent(parsedBody.ExecutionId); stopEvent != nil {
 		exthttp.WriteBody(w, action_kit_api.StopResult{
 			Error: &action_kit_api.ActionKitError{
@@ -397,6 +404,9 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 			exthttp.WriteError(w, extension_kit.ToError("Failed to stop action.", err))
 		}
 		return
+	}
+	if parsedBody.ExecutionId != uuid.Nil {
+		rememberStopResult(parsedBody.ExecutionId, result)
 	}
 
 	folder := fmt.Sprintf("/tmp/steadybit/%v", parsedBody.ExecutionId)

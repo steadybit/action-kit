@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -161,4 +163,18 @@ func contains(ignoreErrors []string, msg string) bool {
 		}
 	}
 	return false
+}
+
+// iptablesMissingChain matches iptables-restore's error for a chain that doesn't exist.
+var iptablesMissingChain = regexp.MustCompile(`Chain '([^']+)' does not exist`)
+
+// isIptablesAlreadyReverted reports whether a revert failed only because a chain the script
+// removes is gone already, e.g. when the agent retries a timed-out stop. A missing chain the
+// script doesn't remove (such as a built-in one) is a real error.
+func isIptablesAlreadyReverted(mode mode, err error, script []string) bool {
+	if mode != modeDelete {
+		return false
+	}
+	m := iptablesMissingChain.FindStringSubmatch(err.Error())
+	return m != nil && slices.Contains(script, "-X "+m[1])
 }

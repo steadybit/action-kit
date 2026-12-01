@@ -5,6 +5,7 @@ package netfault
 
 import (
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -298,4 +299,70 @@ func TestRevert_OfGoneNamespaceRunsNothing(t *testing.T) {
 	assert.NoError(t, Revert(context.Background(), r, opts, QdiscSnapshot{}))
 	assert.Empty(t, r.calls, "must not run commands in a gone namespace")
 	assert.False(t, hasActiveNetfault(ns), "a new namespace reusing the id must not inherit the attack")
+}
+
+func TestRevert_IptablesChainAlreadyGoneSucceeds(t *testing.T) {
+	ipv6Supported = func() bool { return true }
+	defer func() { ipv6Supported = defaultIpv6Supported }()
+
+	opts := &TcpResetOpts{
+		Filter:     Filter{Include: []network.NetWithPortRange{mustParseNetWithPortRange("10.0.0.0/8", "*"), mustParseNetWithPortRange("fd00::/8", "*")}},
+		Interfaces: []string{"eth0"},
+	}
+	chainGone := errors.New("iptables-restore v1.8.11 (nf_tables): Chain 'SB_TCP_RST_default' does not exist\nError occurred at line: 8")
+
+	// a retried stop runs the delete script again after the first one removed the chains
+	assert.NoError(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts, QdiscSnapshot{}))
+	assert.Error(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: errors.New("iptables-restore: permission denied")}, opts, QdiscSnapshot{}))
+	builtinGone := errors.New("iptables-restore v1.8.11 (nf_tables): Chain 'FORWARD' does not exist\nError occurred at line: 4")
+	assert.Error(t, Revert(context.Background(), &fakeRunner{netNsId: "chain-gone", err: builtinGone}, opts, QdiscSnapshot{}), "only a chain the revert removes may be missing")
+	_, err := Apply(context.Background(), &fakeRunner{netNsId: "chain-gone", err: chainGone}, opts)
+	assert.Error(t, err, "only a revert may ignore it")
+}
+
+// failingTableRunner fails every iptables-restore of the given table, like iptables-restore does
+// when that table's chain is already gone, and records the other calls.
+type failingTableRunner struct {
+	fakeRunner
+	table string
+	err   error
+}
+
+func (r *failingTableRunner) run(ctx context.Context, args []string, cmds []string) (string, error) {
+	r.calls = append(r.calls, recordedCall{args: args, cmds: cmds})
+	if len(cmds) > 0 && cmds[0] == "*"+r.table {
+		return "", r.err
+	}
+	return "", nil
+}
+
+func TestRevert_MangleChainAlreadyGoneStillRevertsFilter(t *testing.T) {
+	ipv6Supported = func() bool { return false }
+	defer func() { ipv6Supported = defaultIpv6Supported }()
+
+	opts := &TcpResetOpts{
+		Filter:         Filter{Include: []network.NetWithPortRange{mustParseNetWithPortRange("10.0.0.0/8", "*")}},
+		Interfaces:     []string{"eth0"},
+		UseMangleChain: true,
+	}
+	r := &failingTableRunner{
+		fakeRunner: fakeRunner{netNsId: "mangle-gone"},
+		table:      "mangle",
+		err:        errors.New("iptables-restore v1.8.11 (nf_tables): Chain 'SB_TCP_RST_M_default' does not exist\nError occurred at line: 8"),
+	}
+
+	require.NoError(t, Revert(context.Background(), r, opts, QdiscSnapshot{}))
+
+	var tables []string
+	for _, c := range r.calls {
+		tables = append(tables, c.cmds[0])
+	}
+	assert.Equal(t, []string{"*mangle", "*filter"}, tables, "the filter table must be reverted after the mangle table failed")
+}
+
+func TestSplitIptablesTables(t *testing.T) {
+	assert.Equal(t, [][]string{
+		{"*mangle", "-X M", "COMMIT"},
+		{"*filter", "-X F", "COMMIT"},
+	}, splitIptablesTables([]string{"*mangle", "-X M", "COMMIT", "*filter", "-X F", "COMMIT"}))
 }

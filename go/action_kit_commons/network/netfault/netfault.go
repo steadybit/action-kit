@@ -325,18 +325,48 @@ func runIptablesScripts(ctx context.Context, runner CommandRunner, opts Opts, mo
 	}
 	logIptablesScripts(mode, v4, v6)
 	if len(v4) > 0 {
-		if _, restoreErr := runner.run(ctx, []string{"iptables-restore", "-w", "-n"}, v4); restoreErr != nil {
-			log.Warn().Err(restoreErr).Str("mode", string(mode)).Msg("iptables-restore failed")
-			*outErr = errors.Join(*outErr, restoreErr)
-		}
+		*outErr = errors.Join(*outErr, runIptablesRestore(ctx, runner, mode, "iptables-restore", v4))
 	}
 	if ipv6Supported() && len(v6) > 0 {
-		if _, restoreErr := runner.run(ctx, []string{"ip6tables-restore", "-w", "-n"}, v6); restoreErr != nil {
-			log.Warn().Err(restoreErr).Str("mode", string(mode)).Msg("ip6tables-restore failed")
-			*outErr = errors.Join(*outErr, restoreErr)
-		}
+		*outErr = errors.Join(*outErr, runIptablesRestore(ctx, runner, mode, "ip6tables-restore", v6))
 	}
 	return nil
+}
+
+// runIptablesRestore runs one iptables-restore per table: iptables-restore stops at the first
+// table that fails, so a table whose chain is already gone (e.g. mangle, removed by a previous
+// stop) would otherwise keep the next table (filter) from being reverted.
+func runIptablesRestore(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
+	var errs error
+	for _, table := range splitIptablesTables(script) {
+		errs = errors.Join(errs, runIptablesRestoreTable(ctx, runner, mode, restore, table))
+	}
+	return errs
+}
+
+func runIptablesRestoreTable(ctx context.Context, runner CommandRunner, mode mode, restore string, script []string) error {
+	_, err := runner.run(ctx, []string{restore, "-w", "-n"}, script)
+	if err == nil {
+		return nil
+	}
+	if isIptablesAlreadyReverted(mode, err, script) {
+		log.Debug().Err(err).Msgf("%s: chain already removed, nothing left to revert", restore)
+		return nil
+	}
+	log.Warn().Err(err).Str("mode", string(mode)).Msgf("%s failed", restore)
+	return err
+}
+
+// splitIptablesTables splits an iptables-restore script at each `*<table>` line.
+func splitIptablesTables(script []string) [][]string {
+	var tables [][]string
+	for _, line := range script {
+		if strings.HasPrefix(line, "*") || len(tables) == 0 {
+			tables = append(tables, nil)
+		}
+		tables[len(tables)-1] = append(tables[len(tables)-1], line)
+	}
+	return tables
 }
 
 // logIptablesScripts emits the prepared iptables-restore scripts at DEBUG

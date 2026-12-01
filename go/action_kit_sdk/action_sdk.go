@@ -29,6 +29,9 @@ var (
 	statePersister    = state_persister.NewInmemoryStatePersister()
 	stopEvents        = make([]stopEvent, 0, 10)
 	stopEventsMu      sync.Mutex
+	stopResults       = map[uuid.UUID]stopResult{}
+	stopResultsMu     sync.Mutex
+	stopResultTTL     = 1 * time.Minute
 	heartbeatMonitors = sync.Map{}
 )
 
@@ -36,6 +39,11 @@ type stopEvent struct {
 	timestamp   time.Time
 	reason      string
 	executionId uuid.UUID
+}
+
+type stopResult struct {
+	result    *action_kit_api.StopResult
+	stoppedAt time.Time
 }
 
 type Action[T any] interface {
@@ -297,6 +305,35 @@ func markAsStopped(executionId uuid.UUID, reason string) {
 		reason:      reason,
 		timestamp:   time.Now(),
 	})
+}
+
+// rememberStopResult keeps the result of a successful stop request, so a repeated stop for the
+// same execution (the agent retries a stop whose request timed out) gets the same result instead
+// of stopping the action again. Kept apart from stopEvents, which only holds stops the extension
+// made itself.
+func rememberStopResult(executionId uuid.UUID, result *action_kit_api.StopResult) {
+	stopResultsMu.Lock()
+	defer stopResultsMu.Unlock()
+	forgetExpiredStopResults()
+	stopResults[executionId] = stopResult{result: result, stoppedAt: time.Now()}
+}
+
+func getStopResult(executionId uuid.UUID) *action_kit_api.StopResult {
+	stopResultsMu.Lock()
+	defer stopResultsMu.Unlock()
+	forgetExpiredStopResults()
+	if r, ok := stopResults[executionId]; ok {
+		return r.result
+	}
+	return nil
+}
+
+func forgetExpiredStopResults() {
+	for id, r := range stopResults {
+		if time.Since(r.stoppedAt) > stopResultTTL {
+			delete(stopResults, id)
+		}
+	}
 }
 
 func getStopEvent(executionId uuid.UUID) *stopEvent {
