@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -55,25 +56,41 @@ func TestCoverage_accumulates_runs(t *testing.T) {
 }
 
 // coveredBranches reads the text report and tells, per branch of covprog, whether it was executed.
-// The first branch is the block starting on line 10, the second the one starting on line 12.
+// The first branch is the block containing line 11, the second the one containing line 13. Matching on the
+// contained line rather than the block's start keeps this independent of where the Go version places block
+// boundaries (Go 1.27 starts them a line later than Go 1.26).
 func coveredBranches(t *testing.T, report string) map[string]bool {
 	data, err := os.ReadFile(report)
 	require.NoError(t, err)
 	covered := map[string]bool{"first": false, "second": false}
 	for _, line := range strings.Split(string(data), "\n") {
-		if !strings.Contains(line, "covprog/main.go:") {
+		_, block, found := strings.Cut(line, "covprog/main.go:")
+		if !found {
 			continue
 		}
-		fields := strings.Fields(line)
-		if fields[len(fields)-1] == "0" {
+		// block is "startLine.startCol,endLine.endCol numStmts count"
+		fields := strings.Fields(block)
+		require.Len(t, fields, 3, line)
+		if fields[2] == "0" {
 			continue
 		}
-		switch {
-		case strings.Contains(line, "main.go:10."):
+		start, end, _ := strings.Cut(fields[0], ",")
+		startLine := lineOf(t, start)
+		endLine := lineOf(t, end)
+		if startLine <= 11 && 11 <= endLine {
 			covered["first"] = true
-		case strings.Contains(line, "main.go:12."):
+		}
+		if startLine <= 13 && 13 <= endLine {
 			covered["second"] = true
 		}
 	}
 	return covered
+}
+
+// lineOf returns the line of a "line.col" position in a coverage report.
+func lineOf(t *testing.T, pos string) int {
+	l, _, _ := strings.Cut(pos, ".")
+	n, err := strconv.Atoi(l)
+	require.NoError(t, err, pos)
+	return n
 }
