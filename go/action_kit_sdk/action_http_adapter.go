@@ -6,7 +6,6 @@ package action_kit_sdk
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -114,11 +113,7 @@ func (a *actionHttpAdapter[T]) handlePrepare(w http.ResponseWriter, r *http.Requ
 	result.State = convertedState
 
 	if err != nil {
-		var extensionError *extension_kit.ExtensionError
-		isExtensionError := errors.As(err, &extensionError)
-		if !isExtensionError {
-			extensionError = new(extension_kit.ToError("Failed to prepare.", err))
-		}
+		extensionError := extension_kit.AsExtensionError(err, "Failed to prepare.")
 		result.Error = &action_kit_api.ActionKitError{
 			Title:    extensionError.Title,
 			Detail:   extensionError.Detail,
@@ -238,11 +233,7 @@ func (a *actionHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Reques
 	result.State = &convertedState
 
 	if err != nil {
-		var extensionError *extension_kit.ExtensionError
-		isExtensionError := errors.As(err, &extensionError)
-		if !isExtensionError {
-			extensionError = new(extension_kit.ToError("Failed to start action.", err))
-		}
+		extensionError := extension_kit.AsExtensionError(err, "Failed to start action.")
 		result.Error = &action_kit_api.ActionKitError{
 			Title:    extensionError.Title,
 			Detail:   extensionError.Detail,
@@ -330,11 +321,7 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 	result.State = &convertedState
 
 	if err != nil {
-		var extensionError *extension_kit.ExtensionError
-		isExtensionError := errors.As(err, &extensionError)
-		if !isExtensionError {
-			extensionError = new(extension_kit.ToError("Failed to read status.", err))
-		}
+		extensionError := extension_kit.AsExtensionError(err, "Failed to read status.")
 		result.Error = &action_kit_api.ActionKitError{
 			Title:    extensionError.Title,
 			Detail:   extensionError.Detail,
@@ -397,12 +384,8 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 		result = &action_kit_api.StopResult{}
 	}
 	if err != nil {
-		extensionError, isExtensionError := err.(extension_kit.ExtensionError)
-		if isExtensionError {
-			exthttp.WriteError(w, extensionError)
-		} else {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to stop action.", err))
-		}
+		// Still an HTTP error response: the agent retries a stop that fails with one, which a 200 with an error would skip.
+		exthttp.WriteError(w, *extension_kit.AsExtensionError(err, "Failed to stop action."))
 		return
 	}
 	if parsedBody.ExecutionId != uuid.Nil {
@@ -452,12 +435,7 @@ func (a *actionHttpAdapter[T]) handleQueryMetric(w http.ResponseWriter, r *http.
 		result = &action_kit_api.QueryMetricsResult{}
 	}
 	if err != nil {
-		extensionError, isExtensionError := err.(extension_kit.ExtensionError)
-		if isExtensionError {
-			exthttp.WriteError(w, extensionError)
-		} else {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to query metrics.", err))
-		}
+		exthttp.WriteError(w, *extension_kit.AsExtensionError(err, "Failed to query metrics."))
 		return
 	}
 	exthttp.WriteBody(w, result)

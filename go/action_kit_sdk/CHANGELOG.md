@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3
+
+- fix: an error an action returns keeps the title the extension chose in Prepare, Start, Status, Stop and QueryMetrics, however it was returned: as a value (what `extension_kit.ToError` returns), as a pointer, or wrapped with `%w`. Before, Prepare, Start and Status only recognised a pointer and Stop and QueryMetrics only a value, so the others reached the user as "Failed to start action." (or similar) with the real title buried in the detail. Stop and QueryMetrics still answer with an HTTP error response, so the agent keeps retrying a failed stop.
+- chore(deps): `extension-kit` 1.12.3 → 1.13.2, `klauspost/compress` 1.20.3 → 1.20.5, `golang.org/x/sys` 0.49.0 → 0.50.0
+
 ## 1.4.2
 
 - fix: a repeated stop for the same execution returns the first stop's result instead of stopping again

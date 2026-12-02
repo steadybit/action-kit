@@ -70,6 +70,10 @@ func Test_SDK(t *testing.T) {
 			Name: "should return extension status from prepare and update state",
 			Fn:   testCaseStatusWithExtensionKitErrorAndStateUpdate,
 		},
+		{
+			Name: "should keep the title of an extension error returned as a value or wrapped",
+			Fn:   testCaseStartWithExtensionKitErrorValueOrWrapped,
+		},
 	}
 	calls := make(chan Call, 1024)
 	defer close(calls)
@@ -238,6 +242,22 @@ func testCaseStartWithExtensionKitErrorAndStateUpdate(t *testing.T, op ActionOpe
 	assert.Equal(t, &action_kit_api.ActionKitError{Title: "this is a test error", Detail: new("with some details")}, startResult.Error)
 	assert.Equal(t, "StartBeforeError", (*startResult.State)["TestStep"].(string))
 	op.assertCall(t, "Start", ANY_ARG)
+}
+
+// ToError returns a value, and extensions often wrap errors with %w. Both used to lose their title and come back as
+// "Failed to start action." with the whole text as the detail.
+func testCaseStartWithExtensionKitErrorValueOrWrapped(t *testing.T, op ActionOperations) {
+	want := &action_kit_api.ActionKitError{Title: "Failed to scale deployment shop/checkout", Detail: new("403 Forbidden")}
+	scaleError := extension_kit.ToError("Failed to scale deployment shop/checkout", errors.New("403 Forbidden"))
+	var state action_kit_api.ActionState
+
+	op.action.startError = scaleError
+	assert.Equal(t, want, op.start(t, state).Error)
+
+	op.action.startError = fmt.Errorf("scaling: %w", scaleError)
+	assert.Equal(t, want, op.start(t, state).Error)
+
+	op.action.startError = nil
 }
 
 func testCaseStatusWithGenericErrorAndStateUpdate(t *testing.T, op ActionOperations) {
