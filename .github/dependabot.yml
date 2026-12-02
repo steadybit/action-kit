@@ -1,22 +1,44 @@
 version: 2
+# One weekly PR per module for its minor and patch updates, instead of one PR per dependency. The per-dependency PRs of
+# a module all change the same go.sum, so merging one made the others conflict and they queued up behind each other.
+# Grouped minor/patch PRs still qualify for dependabot-auto-merge.yml; major updates keep their own PR for review.
 updates:
 - package-ecosystem: "github-actions"
   directory: "/"
   schedule:
     interval: "weekly"
+  groups:
+    github-actions:
+      patterns: ["*"]
 - package-ecosystem: "gomod"
   directory: /go/action_kit_api
   schedule:
     interval: "weekly"
+  groups:
+    action-kit-api:
+      patterns: ["*"]
+      update-types: ["minor", "patch"]
 - package-ecosystem: "gomod"
   directory: /go/action_kit_commons
   schedule:
     interval: "weekly"
+  groups:
+    action-kit-commons:
+      patterns: ["*"]
+      update-types: ["minor", "patch"]
 - package-ecosystem: "gomod"
   directory: /go/action_kit_sdk
   schedule:
     interval: "weekly"
+  groups:
+    action-kit-sdk:
+      patterns: ["*"]
+      update-types: ["minor", "patch"]
 - package-ecosystem: "gomod"
   directory: /go/action_kit_test
   schedule:
     interval: "weekly"
+  groups:
+    action-kit-test:
+      patterns: ["*"]
+      update-types: ["minor", "patch"]
