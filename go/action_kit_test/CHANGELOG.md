@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.18
+
+- chore: use `action_kit_api.GetSpec` instead of the deprecated `GetSwagger` (same result; `GetSwagger` now only calls it)
+- chore(deps): `action_kit_api` v2.10.5 → v2.11.2, `extension-kit` 1.12.3 → 1.13.2, `k8s.io/api`, `k8s.io/apimachinery` and `k8s.io/client-go` 0.37.2 → 0.37.3
+
 ## 1.4.17
 
 - fix: `CollectCoverage(m, e)` adds the extension's coverage so far to the e2e report. Coverage is only collected
