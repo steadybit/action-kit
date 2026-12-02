@@ -60,7 +60,7 @@ type clientImpl struct {
 }
 
 func NewActionClient(rootPath string, client *resty.Client) ActionAPI {
-	spec, _ := action_kit_api.GetSwagger()
+	spec, _ := action_kit_api.GetSpec()
 	return &clientImpl{
 		client:   client,
 		rootPath: rootPath,

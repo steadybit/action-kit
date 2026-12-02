@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.3
+
+- chore(deps): `oapi-codegen/runtime` 1.9.0 → 1.9.1
+
 ## 2.11.2
 
 - Make `description` of a `ParameterGroup` optional. The Go field stays a `string`; an empty description is left out of the JSON
