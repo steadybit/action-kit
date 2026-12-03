@@ -1,4 +1,4 @@
-# Extension Registration
+# Extension registration
 
 Steadybit's agents need to be told where they can find extensions.
 
