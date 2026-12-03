@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- fix(netfault): `PreflightCheck` refuses an attack that needs more tc commands than an interface supports, e.g. because of a long list of single excluded ports. Before, the attack started without any effect and its Stop then failed with "Failed to revert network settings". The error now names the commands needed per interface, the limit, and to use port ranges or CIDRs instead.
+- fix(netfault): `PreflightCheck` refuses an attack that needs more tc commands than an interface supports, e.g. because of a long list of single excluded ports. Before, the attack started without any effect and its Stop then failed with "Failed to revert network settings". The error now names the commands needed per interface, the limit (which counts the automatic excludes for the agent and extensions too), and to narrow the attack or use port ranges or CIDRs. Reverting such an attack succeeds without running anything, as it was never applied.
 - fix(network): `NetWithPortRange.Contains` also compares the prefix lengths. Before, a network contained every network whose address it held, so condensing many excludes could replace a larger exclude (e.g. a user's `10.0.0.0/8`) with a smaller merged one (`10.0.0.0/23`), and the attack then hit traffic that should have been spared.
 - fix(network): `ParsePortRange` accepts port 65535. `1-65535` parses as `PortRangeAny`, like `*`, so it also matches portless protocols such as ICMP.
 - fix(network): `PortRange.IsNeighbor` no longer wraps at port 65535.

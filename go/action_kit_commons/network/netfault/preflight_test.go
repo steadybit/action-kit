@@ -344,6 +344,7 @@ func TestPreflightCheck_TooManyTcCommands(t *testing.T) {
 		assert.Equal(t, 2, e.Interfaces)
 		assert.Contains(t, err.Error(), "needs 4006 tc commands per network interface, but at most 2048")
 		assert.Contains(t, err.Error(), "use port ranges")
+		assert.Contains(t, err.Error(), "excludes added automatically")
 		assert.Empty(t, r.calls)
 	})
 
@@ -355,4 +356,21 @@ func TestPreflightCheck_TooManyTcCommands(t *testing.T) {
 		})
 		assert.NoError(t, err)
 	})
+}
+
+// An attack over the tc limit never applied anything (Apply fails before running a
+// command), so its revert must succeed instead of failing on the same limit.
+func TestRevert_OfAttackOverTheTcLimitRunsNothing(t *testing.T) {
+	r := &fakeRunner{netNsId: "revert-too-many"}
+	opts := &DelayOpts{
+		Filter:     Filter{Include: network.NewNetWithPortRanges(network.NetAny, network.PortRangeAny), Exclude: excludeSinglePorts(1000)},
+		Interfaces: []string{"eth0"},
+	}
+
+	_, err := Apply(context.Background(), r, opts)
+	var e *ErrTooManyTcCommands
+	require.ErrorAs(t, err, &e)
+
+	assert.NoError(t, Revert(context.Background(), r, opts, QdiscSnapshot{}))
+	assert.Empty(t, r.calls)
 }
