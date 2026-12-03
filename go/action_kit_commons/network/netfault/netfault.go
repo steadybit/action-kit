@@ -33,12 +33,23 @@ var (
 	activeNetfault     = map[string][]Opts{}
 )
 
+// ErrTooManyTcCommands reports that the attack needs more tc commands than one
+// interface supports, usually because of long lists of single excluded ports
+// or addresses. PreflightCheck returns it, so the attack fails before it
+// touches the target.
 type ErrTooManyTcCommands struct {
+	// Count is the number of tc commands over all interfaces.
 	Count int
+	// Interfaces is the number of interfaces the commands are spread over.
+	Interfaces int
 }
 
 func (e *ErrTooManyTcCommands) Error() string {
-	return fmt.Sprintf("too many tc commands: %d", e.Count)
+	perInterface := e.Count
+	if e.Interfaces > 1 {
+		perInterface = e.Count / e.Interfaces
+	}
+	return fmt.Sprintf("the attack needs %d tc commands per network interface, but at most %d are supported: use port ranges or CIDRs instead of long lists of single ports or addresses", perInterface, maxTcCommands)
 }
 
 type CommandRunner interface {
@@ -105,6 +116,14 @@ func PreflightCheck(ctx context.Context, runner CommandRunner, opts Opts) error 
 	p, ok := opts.(tcCommandProvider)
 	if !ok {
 		return nil
+	}
+	// Building the commands is enough to know whether the attack exceeds the tc
+	// limit, so refuse it here instead of failing at Start (and again at Stop).
+	if _, err := p.tcCommands(modeAdd); err != nil {
+		var tooMany *ErrTooManyTcCommands
+		if errors.As(err, &tooMany) {
+			return err
+		}
 	}
 	interfaces := p.tcRootQdiscInterfaces()
 	if len(interfaces) == 0 {

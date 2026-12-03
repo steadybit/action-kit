@@ -318,3 +318,41 @@ func TestSkipRestoreIfDefaultLocalRulePresent(t *testing.T) {
 	assert.Equal(t, []string{"rule del blackhole to 0.0.0.0/0"}, skipRestoreIfDefaultLocalRulePresent(context.Background(), other, familyV4, []string{"rule del blackhole to 0.0.0.0/0"}))
 	assert.Empty(t, other.calls, "no lookup without a restore command")
 }
+
+func excludeSinglePorts(n int) []network.NetWithPortRange {
+	var ports []network.PortRange
+	for i := 0; i < n; i++ {
+		p := uint16(10000 + 2*i) // not adjacent, so they cannot merge into ranges
+		ports = append(ports, network.PortRange{From: p, To: p})
+	}
+	return network.NewNetWithPortRanges(network.NetAny, ports...)
+}
+
+// Too many tc commands must refuse the attack at preflight, before the target is
+// touched, instead of at Start (and again when the revert rebuilds them at Stop).
+func TestPreflightCheck_TooManyTcCommands(t *testing.T) {
+	all := network.NewNetWithPortRanges(network.NetAny, network.PortRangeAny)
+
+	t.Run("1000 single ports are refused before any command runs", func(t *testing.T) {
+		r := &fakeRunner{netNsId: "too-many"}
+		err := PreflightCheck(context.Background(), r, &DelayOpts{
+			Filter:     Filter{Include: all, Exclude: excludeSinglePorts(1000)},
+			Interfaces: []string{"eth0", "eth1"},
+		})
+		var e *ErrTooManyTcCommands
+		require.ErrorAs(t, err, &e)
+		assert.Equal(t, 2, e.Interfaces)
+		assert.Contains(t, err.Error(), "needs 4006 tc commands per network interface, but at most 2048")
+		assert.Contains(t, err.Error(), "use port ranges")
+		assert.Empty(t, r.calls)
+	})
+
+	t.Run("400 single ports fit", func(t *testing.T) {
+		r := &fakeRunner{netNsId: "fits"}
+		err := PreflightCheck(context.Background(), r, &DelayOpts{
+			Filter:     Filter{Include: all, Exclude: excludeSinglePorts(400)},
+			Interfaces: []string{"eth0"},
+		})
+		assert.NoError(t, err)
+	})
+}
