@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- fix(network): `NetWithPortRange.Contains` also compares the prefix lengths. Before, a network contained every network whose address it held, so condensing many excludes could replace a larger exclude (e.g. a user's `10.0.0.0/8`) with a smaller merged one (`10.0.0.0/23`), and the attack then hit traffic that should have been spared.
+- fix(network): `ParsePortRange` accepts port 65535. `PortRangeAny` stays `1-65534`.
+
 ## 1.16.2
 
 - fix(netfault): reverting a network attack can be retried safely

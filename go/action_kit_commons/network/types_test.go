@@ -48,6 +48,11 @@ func TestParsePortRange(t *testing.T) {
 		},
 		{
 			raw:     "65535",
+			want:    PortRange{From: 65535, To: 65535},
+			wantErr: assert.NoError,
+		},
+		{
+			raw:     "65536",
 			want:    PortRange{},
 			wantErr: assert.Error,
 		},
@@ -68,6 +73,11 @@ func TestParsePortRange(t *testing.T) {
 		},
 		{
 			raw:     "1-65535",
+			want:    PortRange{1, 65535},
+			wantErr: assert.NoError,
+		},
+		{
+			raw:     "1-65536",
 			want:    PortRange{},
 			wantErr: assert.Error,
 		},
@@ -482,6 +492,29 @@ func TestPortRange_Merge(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equalf(t, tt.want, tt.this.Merge(tt.other), "Merge(%v, %v)", tt.this, tt.other)
 			assert.Equalf(t, tt.want, tt.other.Merge(tt.this), "Merge(%v, %v)", tt.other, tt.other)
+		})
+	}
+}
+
+func TestNetWithPortRange_Contains(t *testing.T) {
+	tests := []struct {
+		name  string
+		this  NetWithPortRange
+		other NetWithPortRange
+		want  bool
+	}{
+		{name: "same", this: mustParseNetWithPortRange("10.0.0.0/8", "22"), other: mustParseNetWithPortRange("10.0.0.0/8", "22"), want: true},
+		{name: "smaller network", this: mustParseNetWithPortRange("10.0.0.0/8", "22"), other: mustParseNetWithPortRange("10.1.0.0/16", "22"), want: true},
+		{name: "narrower port range", this: mustParseNetWithPortRange("10.0.0.0/8", "1-100"), other: mustParseNetWithPortRange("10.0.0.1/32", "22"), want: true},
+		{name: "larger network with the same address", this: mustParseNetWithPortRange("0.0.0.0/4", "22"), other: mustParseNetWithPortRange("0.0.0.0/0", "22"), want: false},
+		{name: "larger network with the same address, ipv6", this: mustParseNetWithPortRange("::/4", "22"), other: mustParseNetWithPortRange("::/0", "22"), want: false},
+		{name: "other network", this: mustParseNetWithPortRange("10.0.0.0/8", "22"), other: mustParseNetWithPortRange("11.0.0.0/8", "22"), want: false},
+		{name: "wider port range", this: mustParseNetWithPortRange("10.0.0.0/8", "22"), other: mustParseNetWithPortRange("10.0.0.1/32", "22-23"), want: false},
+		{name: "other family", this: mustParseNetWithPortRange("0.0.0.0/0", "22"), other: mustParseNetWithPortRange("::/0", "22"), want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.this.Contains(tt.other))
 		})
 	}
 }
