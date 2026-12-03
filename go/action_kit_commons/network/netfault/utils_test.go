@@ -48,6 +48,16 @@ func Test_getMask(t *testing.T) {
 			portRange: network.PortRange{From: 8080, To: 8081},
 			want:      []string{"8080 0xfffe"},
 		},
+		{
+			name:      "highest port",
+			portRange: network.PortRange{From: 65535, To: 65535},
+			want:      []string{"65535 0xffff"},
+		},
+		{
+			name:      "range up to the highest port",
+			portRange: network.PortRange{From: 65280, To: 65535},
+			want:      []string{"65280 0xff00"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -366,3 +366,44 @@ func TestSplitIptablesTables(t *testing.T) {
 		{"*filter", "-X F", "COMMIT"},
 	}, splitIptablesTables([]string{"*mangle", "-X M", "COMMIT", "*filter", "-X F", "COMMIT"}))
 }
+
+func TestCondenseNetWithPortRange_keepsLargerNetworkWithTheSameAddress(t *testing.T) {
+	// 10.0.0.5 and 10.0.1.5 merge to 10.0.0.0/23, which holds the address of 10.0.0.0/8 but not the whole network:
+	// condensing must keep the /8, not replace it with the /23.
+	nwps := []network.NetWithPortRange{
+		mustParseNetWithPortRange("10.0.0.0/8", "*"),
+		mustParseNetWithPortRange("10.0.0.5/32", "*"),
+		mustParseNetWithPortRange("10.0.1.5/32", "*"),
+		mustParseNetWithPortRange("192.168.2.1/32", "80"),
+	}
+
+	got := CondenseNetWithPortRange(nwps, 3)
+
+	assert.True(t, covered(got, mustParseNetWithPortRange("10.0.0.0/8", "*")), "10.0.0.0/8 is no longer covered: %v", got)
+}
+
+func TestCondenseNetWithPortRange_keepsPortExcludesOnAllAddresses(t *testing.T) {
+	nwps := append(network.NewNetWithPortRanges(network.NetAny, network.PortRange{From: 22, To: 22}),
+		mustParseNetWithPortRange("10.0.0.5/32", "22"),
+		mustParseNetWithPortRange("10.0.1.5/32", "22"),
+		mustParseNetWithPortRange("192.168.2.1/32", "80"),
+		mustParseNetWithPortRange("192.168.3.1/32", "80"),
+	)
+
+	got := CondenseNetWithPortRange(nwps, 4)
+
+	for _, any := range network.NewNetWithPortRanges(network.NetAny, network.PortRange{From: 22, To: 22}) {
+		assert.True(t, covered(got, any), "%s is no longer covered: %v", any, got)
+	}
+}
+
+// covered reports whether one of nwps covers all of want. It does not use NetWithPortRange.Contains, which the tests
+// above check.
+func covered(nwps []network.NetWithPortRange, want network.NetWithPortRange) bool {
+	wantOnes, wantBits := want.Net.Mask.Size()
+	return slices.ContainsFunc(nwps, func(nwp network.NetWithPortRange) bool {
+		ones, bits := nwp.Net.Mask.Size()
+		return bits == wantBits && ones <= wantOnes && nwp.Net.Contains(want.Net.IP) &&
+			nwp.PortRange.From <= want.PortRange.From && nwp.PortRange.To >= want.PortRange.To
+	})
+}

@@ -53,8 +53,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-A OUTPUT -j " + testChain,
 				"-A INPUT -j " + testChain,
 				"-A FORWARD -j " + testChain,
-				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV4: stdDeleteScript,
@@ -64,8 +64,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-A OUTPUT -j " + testChain,
 				"-A INPUT -j " + testChain,
 				"-A FORWARD -j " + testChain,
-				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV6: stdDeleteScript,
@@ -157,8 +157,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-A FORWARD -j " + testChain,
 				"-A " + testChain + " -p tcp -d 192.168.2.1/32 --dport 80 -j ACCEPT",
 				"-A " + testChain + " -p tcp -s 192.168.2.1/32 --sport 80 -j ACCEPT",
-				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV4: stdDeleteScript,
@@ -170,8 +170,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-A FORWARD -j " + testChain,
 				"-A " + testChain + " -p tcp -d ff02::114/128 --dport 8000:8999 -j ACCEPT",
 				"-A " + testChain + " -p tcp -s ff02::114/128 --sport 8000:8999 -j ACCEPT",
-				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV6: stdDeleteScript,
@@ -259,8 +259,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-I OUTPUT 1 -j " + testChain,
 				"-I INPUT 1 -j " + testChain,
 				"-I FORWARD 1 -j " + testChain,
-				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV4: stdDeleteScript,
@@ -270,8 +270,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-I OUTPUT 1 -j " + testChain,
 				"-I INPUT 1 -j " + testChain,
 				"-I FORWARD 1 -j " + testChain,
-				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d ::/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s ::/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV6: stdDeleteScript,
@@ -421,8 +421,8 @@ func TestTcpResetOpts_iptablesScripts(t *testing.T) {
 				"-A OUTPUT -j " + testChain,
 				"-A INPUT -j " + testChain,
 				"-A FORWARD -j " + testChain,
-				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65534 -j REJECT --reject-with tcp-reset",
-				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65534 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -d 0.0.0.0/0 --dport 1:65535 -j REJECT --reject-with tcp-reset",
+				"-A " + testChain + " -p tcp -s 0.0.0.0/0 --sport 1:65535 -j REJECT --reject-with tcp-reset",
 				"COMMIT",
 			},
 			wantDelV4: stdDeleteScript,
@@ -530,4 +530,10 @@ func TestTcpResetOpts_RevertWithOptsDecodedFromState(t *testing.T) {
 	require.NoError(t, Revert(context.Background(), r, decode(), QdiscSnapshot{}))
 	assert.NotEmpty(t, r.calls, "revert must delete the iptables rules")
 	assert.False(t, hasActiveNetfault(ns), "revert must remove the attack from the active ones")
+}
+
+func Test_tcpResetPortRange(t *testing.T) {
+	assert.Equal(t, "1:65535", tcpResetPortRange(network.PortRangeAny))
+	assert.Equal(t, "65535", tcpResetPortRange(network.PortRange{From: 65535, To: 65535}))
+	assert.Equal(t, "8000:8100", tcpResetPortRange(network.PortRange{From: 8000, To: 8100}))
 }

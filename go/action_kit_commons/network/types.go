@@ -53,7 +53,8 @@ func (p *PortRange) Contains(port uint16) bool {
 }
 
 func (p *PortRange) IsNeighbor(other PortRange) bool {
-	return p.To+1 == other.From || other.To+1 == p.From
+	// int, as To+1 wraps to 0 for port 65535
+	return int(p.To)+1 == int(other.From) || int(other.To)+1 == int(p.From)
 }
 
 func ParsePortRange(raw string) (PortRange, error) {
@@ -79,8 +80,13 @@ func ParsePortRange(raw string) (PortRange, error) {
 		}
 	}
 
-	if from < 1 || to > 65534 || from > to {
-		return PortRange{}, fmt.Errorf("invalid port range \"%s\": not in range 1-65534", raw)
+	if from < 1 || to > 65535 || from > to {
+		return PortRange{}, fmt.Errorf("invalid port range \"%s\": not in range 1-65535", raw)
+	}
+
+	// Every port is the same as "*", so that it also matches portless protocols such as ICMP.
+	if from == 1 && to >= int(PortRangeAny.To) {
+		return PortRangeAny, nil
 	}
 
 	return PortRange{From: uint16(from), To: uint16(to)}, nil
@@ -169,7 +175,16 @@ func (nwp NetWithPortRange) Overlap(other NetWithPortRange) bool {
 func (nwp NetWithPortRange) Contains(other NetWithPortRange) bool {
 	return nwp.PortRange.Contains(other.PortRange.To) &&
 		nwp.PortRange.Contains(other.PortRange.From) &&
-		nwp.Net.Contains(other.Net.IP)
+		netContains(nwp.Net, other.Net)
+}
+
+// netContains reports whether a covers all of b: b's address lies in a, and b's prefix is at least as long as a's.
+// Testing the address alone is not enough: 0.0.0.0/4 holds the address of 0.0.0.0/0, but not the whole network.
+func netContains(a, b net.IPNet) bool {
+	onesA, bitsA := a.Mask.Size()
+	onesB, bitsB := b.Mask.Size()
+	size := max(bitsA, bitsB)
+	return a.Contains(b.IP) && onesA+size-bitsA <= onesB+size-bitsB
 }
 
 func NewNetWithPortRanges(nets []net.IPNet, portRanges ...PortRange) []NetWithPortRange {
