@@ -33,12 +33,23 @@ var (
 	activeNetfault     = map[string][]Opts{}
 )
 
+// ErrTooManyTcCommands reports that the attack needs more tc commands than one
+// interface supports, usually because of long lists of single excluded ports
+// or addresses. PreflightCheck returns it, so the attack fails before it
+// touches the target.
 type ErrTooManyTcCommands struct {
+	// Count is the number of tc commands over all interfaces.
 	Count int
+	// Interfaces is the number of interfaces the commands are spread over.
+	Interfaces int
 }
 
 func (e *ErrTooManyTcCommands) Error() string {
-	return fmt.Sprintf("too many tc commands: %d", e.Count)
+	perInterface := e.Count
+	if e.Interfaces > 1 {
+		perInterface = e.Count / e.Interfaces
+	}
+	return fmt.Sprintf("the attack needs %d tc commands per network interface, but at most %d are supported. The count includes the excludes added automatically for the agent and extensions: narrow the attack, or use port ranges or CIDRs instead of long lists of single ports or addresses", perInterface, maxTcCommands)
 }
 
 type CommandRunner interface {
@@ -92,6 +103,11 @@ func (e *ErrUserRootQdisc) Error() string {
 // attack's Prepare step so the experiment fails fast and cleanly without
 // touching the host.
 //
+// It also builds the attack's tc commands and returns their error, e.g.
+// *ErrTooManyTcCommands when the filter needs more commands than an interface
+// supports, so such an attack is refused before it touches the target. This
+// check runs even when another attack is already active on the namespace.
+//
 // Kernel-default root qdiscs (mq/noqueue/fq_codel/fq/pfifo_fast) are accepted:
 // `tc qdisc replace` grafts over them at Start and the kernel restores them on
 // revert. If a steadybit attack is already active on the same network
@@ -105,6 +121,11 @@ func PreflightCheck(ctx context.Context, runner CommandRunner, opts Opts) error 
 	p, ok := opts.(tcCommandProvider)
 	if !ok {
 		return nil
+	}
+	// Building the commands is enough to know whether the attack can be applied
+	// (e.g. it exceeds the tc limit), so refuse it here instead of failing at Start.
+	if _, err := p.tcCommands(modeAdd); err != nil {
+		return err
 	}
 	interfaces := p.tcRootQdiscInterfaces()
 	if len(interfaces) == 0 {
@@ -161,6 +182,13 @@ func Revert(ctx context.Context, runner CommandRunner, opts Opts, snap QdiscSnap
 func generateAndRunCommands(ctx context.Context, runner CommandRunner, opts Opts, mode mode, incoming QdiscSnapshot) (QdiscSnapshot, error) {
 	ipCommandsV4, ipCommandsV6, tcCommands, err := generateCommands(opts, mode)
 	if err != nil {
+		var tooMany *ErrTooManyTcCommands
+		if mode == modeDelete && errors.As(err, &tooMany) {
+			// Apply fails with the same error before it runs any command, so the
+			// attack left nothing behind to revert.
+			log.Info().Err(err).Str("netNs", runner.id()).Msg("skipping revert of a network attack that exceeded the tc command limit, it was never applied")
+			return QdiscSnapshot{}, nil
+		}
 		return QdiscSnapshot{}, err
 	}
 	logPreparedCommands(mode, ipCommandsV4, ipCommandsV6, tcCommands)

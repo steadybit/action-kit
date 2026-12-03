@@ -67,7 +67,7 @@ func (o *CorruptPackagesOpts) tcCommands(mode mode) ([]string, error) {
 
 	if len(o.Interfaces) > 0 && len(cmds)/len(o.Interfaces) > maxTcCommands {
 		log.Trace().Strs("cmds", cmds).Msg("too many tc commands")
-		return nil, &ErrTooManyTcCommands{Count: len(cmds)}
+		return nil, &ErrTooManyTcCommands{Count: len(cmds), Interfaces: len(o.Interfaces)}
 	}
 	return cmds, nil
 }
