@@ -278,6 +278,10 @@ func (o *TcpResetOpts) chainJumpRules(cmd, pos string, chains []iptablesChainNam
 }
 
 func tcpResetPortRange(p network.PortRange) string {
+	// PortRangeAny ends at 65534; any port has to cover 65535, too, or an exclude on any port would not protect it.
+	if p.IsAny() {
+		return "1:65535"
+	}
 	if p.From == p.To {
 		return fmt.Sprintf("%d", p.From)
 	}
