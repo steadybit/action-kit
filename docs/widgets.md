@@ -1,4 +1,4 @@
-# Run View Widgets
+# Run view widgets
 
 To enhance the user experience, ActionKit also supports the extension of the experiment run view with widgets. Supported widget types are pre-defined and controlled through the configuration of the ActionDescription and reported metrics.
 
@@ -42,7 +42,7 @@ The following snippet is an example depicting the Datadog extension's configurat
   "widgets": [
     {
       "type":  "com.steadybit.widget.state_over_time",
-      "title": "Datadog Monitor Status",
+      "title": "Datadog monitor status",
       "identity": {
         "from": "datadog.monitor.id"
       },
@@ -129,7 +129,7 @@ return action_kit_api.ActionDescription{
     Widgets: extutil.Ptr([]action_kit_api.Widget{
         action_kit_api.LineChartWidget{
             Type:  action_kit_api.ComSteadybitWidgetLineChart,
-            Title: "HTTP Responses",
+            Title: "HTTP responses",
             Identity: action_kit_api.LineChartWidgetIdentityConfig{
                 MetricName: "response_time",
                 From:       "url",
@@ -154,7 +154,7 @@ return action_kit_api.ActionDescription{
                         },
                     },
                     {
-                        Title: "Unexpected Status",
+                        Title: "Unexpected status",
                         Color: "warn",
                         Matcher: action_kit_api.LineChartWidgetGroupMatcherKeyEqualsValue{
                             Type:  action_kit_api.ComSteadybitWidgetLineChartGroupMatcherKeyEqualsValue,
@@ -166,7 +166,7 @@ return action_kit_api.ActionDescription{
                 },
             }),
             Tooltip: extutil.Ptr(action_kit_api.LineChartWidgetTooltipConfig{
-                MetricValueTitle: extutil.Ptr("Response Time"),
+                MetricValueTitle: extutil.Ptr("Response time"),
                 MetricValueUnit:  extutil.Ptr("ms"),
                 AdditionalContent: []action_kit_api.LineChartWidgetTooltipContent{
                     {
@@ -175,7 +175,7 @@ return action_kit_api.ActionDescription{
                     },
                     {
                         From:  "http_status",
-                        Title: "HTTP Status",
+                        Title: "HTTP status",
                     },
                 },
             }),
@@ -214,7 +214,7 @@ This widget helps visualize the output of a log stream. For example, to show the
 The widget configuration describes from which events fields Steadybit should retrieve information. More specifically:
 
 - `Type` which is set to "com.steadybit.widget.log" / ComSteadybitWidgetLog constant.
-- `Title` of the widget, e.g. "Kubernetes Events"
+- `Title` of the widget, e.g. "Kubernetes events"
 - `LogType` specifies the type of messages, that should be displayed in the widget, e.g. "KUBERNETES_EVENTS". Must be the same as the one used in the action messages send (Message.Type).
 
 The following snippet is an example depicting the Kubernetes extension's configuration.
@@ -225,7 +225,7 @@ return action_kit_api.ActionDescription{
     Widgets: extutil.Ptr([]action_kit_api.Widget{
         action_kit_api.LogWidget{
             Type:    action_kit_api.ComSteadybitWidgetLog,
-            Title:   "Kubernetes Events",
+            Title:   "Kubernetes events",
             LogType: "KUBERNETES_EVENTS",
         },
     }),
@@ -260,7 +260,7 @@ With that Widget, you are able to render custom markdown content in the run view
 
 - `Type` which is set to "com.steadybit.widget.markdown" / ComSteadybitWidgetMarkdown constant.
 - `MessageType` specifies the type of messages, that should be displayed in the widget, e.g. "MY_CUSTOM_ACTION_RESULTS". Must be the same as the one used in the action messages send (Message.Type).
-- `Title` of the widget, e.g. "Example Markdown Content"
+- `Title` of the widget, e.g. "Example Markdown content"
 - `Append` specifies if the content should be appended to the existing content or replace it.
   - If set to `true`, the widget will append the content to the existing content of previous endpoint calls. For example, you can return some headings in the `start` call, append some progress information in the `status` calls and add a summary in the `stop` call. 
   - If set to `false`, the widget will only show the last submitted content batch, grouped by `timestamp`. Older content will be displayed, when clicking on the timeline in the run view. To improve the performance, you should only return messages if the content has changed compared to the previous batch.
@@ -273,7 +273,7 @@ return action_kit_api.ActionDescription{
     Widgets: extutil.Ptr([]action_kit_api.Widget{
         action_kit_api.MarkdownWidget{
             Type:    action_kit_api.ComSteadybitWidgetMarkdown,
-            Title:   "Example Markdown Content",
+            Title:   "Example Markdown content",
             MessageType: "MY_CUSTOM_ACTION_RESULTS",
             Append:  true,
         },
