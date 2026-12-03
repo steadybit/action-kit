@@ -73,7 +73,12 @@ func TestParsePortRange(t *testing.T) {
 		},
 		{
 			raw:     "1-65535",
-			want:    PortRange{1, 65535},
+			want:    PortRangeAny,
+			wantErr: assert.NoError,
+		},
+		{
+			raw:     "2-65535",
+			want:    PortRange{2, 65535},
 			wantErr: assert.NoError,
 		},
 		{
@@ -517,4 +522,11 @@ func TestNetWithPortRange_Contains(t *testing.T) {
 			assert.Equal(t, tt.want, tt.this.Contains(tt.other))
 		})
 	}
+}
+
+func TestPortRange_IsNeighbor_highestPort(t *testing.T) {
+	// 65535 + 1 must not wrap to 0
+	assert.False(t, (&PortRange{From: 65535, To: 65535}).IsNeighbor(PortRange{From: 0, To: 0}))
+	assert.False(t, (&PortRange{From: 0, To: 0}).IsNeighbor(PortRange{From: 65535, To: 65535}))
+	assert.True(t, (&PortRange{From: 65000, To: 65534}).IsNeighbor(PortRange{From: 65535, To: 65535}))
 }

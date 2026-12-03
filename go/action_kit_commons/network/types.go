@@ -53,7 +53,8 @@ func (p *PortRange) Contains(port uint16) bool {
 }
 
 func (p *PortRange) IsNeighbor(other PortRange) bool {
-	return p.To+1 == other.From || other.To+1 == p.From
+	// int, as To+1 wraps to 0 for port 65535
+	return int(p.To)+1 == int(other.From) || int(other.To)+1 == int(p.From)
 }
 
 func ParsePortRange(raw string) (PortRange, error) {
@@ -81,6 +82,11 @@ func ParsePortRange(raw string) (PortRange, error) {
 
 	if from < 1 || to > 65535 || from > to {
 		return PortRange{}, fmt.Errorf("invalid port range \"%s\": not in range 1-65535", raw)
+	}
+
+	// Every port is the same as "*", so that it also matches portless protocols such as ICMP.
+	if from == 1 && to >= int(PortRangeAny.To) {
+		return PortRangeAny, nil
 	}
 
 	return PortRange{From: uint16(from), To: uint16(to)}, nil
