@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+- fix: the SDK's own error titles ("Failed to start action", "Failed to parse request body" and so on) no longer end with a full stop, like other titles. See the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md#punctuation).
+
 ## 1.4.3
 
 - fix: an error an action returns keeps the title the extension chose in Prepare, Start, Status, Stop and QueryMetrics, however it was returned: as a value (what `extension_kit.ToError` returns), as a pointer, or wrapped with `%w`. Before, Prepare, Start and Status only recognised a pointer and Stop and QueryMetrics only a value, so the others reached the user as "Failed to start action." (or similar) with the real title buried in the detail. Stop and QueryMetrics still answer with an HTTP error response, so the agent keeps retrying a failed stop.

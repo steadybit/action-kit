@@ -212,7 +212,7 @@ func testCasePrepareWithGenericErrorAndStateUpdate(t *testing.T, op ActionOperat
 	op.action.prepareError = fmt.Errorf("this is a test error")
 	prepareResult, actionError := op.prepare(t)
 	assert.Nil(t, actionError)
-	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to prepare.", Detail: new("this is a test error")}, prepareResult.Error)
+	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to prepare", Detail: new("this is a test error")}, prepareResult.Error)
 	assert.Equal(t, "PrepareBeforeError", prepareResult.State["TestStep"].(string))
 	op.assertCall(t, "Prepare", ANY_ARG, ANY_ARG)
 }
@@ -230,7 +230,7 @@ func testCaseStartWithGenericErrorAndStateUpdate(t *testing.T, op ActionOperatio
 	op.action.startError = fmt.Errorf("this is a test error")
 	var state action_kit_api.ActionState
 	startResult := op.start(t, state)
-	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to start action.", Detail: new("this is a test error")}, startResult.Error)
+	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to start action", Detail: new("this is a test error")}, startResult.Error)
 	assert.Equal(t, "StartBeforeError", (*startResult.State)["TestStep"].(string))
 	op.assertCall(t, "Start", ANY_ARG)
 }
@@ -245,7 +245,7 @@ func testCaseStartWithExtensionKitErrorAndStateUpdate(t *testing.T, op ActionOpe
 }
 
 // ToError returns a value, and extensions often wrap errors with %w. Both used to lose their title and come back as
-// "Failed to start action." with the whole text as the detail.
+// "Failed to start action" with the whole text as the detail.
 func testCaseStartWithExtensionKitErrorValueOrWrapped(t *testing.T, op ActionOperations) {
 	want := &action_kit_api.ActionKitError{Title: "Failed to scale deployment shop/checkout", Detail: new("403 Forbidden")}
 	scaleError := extension_kit.ToError("Failed to scale deployment shop/checkout", errors.New("403 Forbidden"))
@@ -264,7 +264,7 @@ func testCaseStatusWithGenericErrorAndStateUpdate(t *testing.T, op ActionOperati
 	op.action.statusError = fmt.Errorf("this is a test error")
 	var state action_kit_api.ActionState
 	startResult := op.status(t, state)
-	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to read status.", Detail: new("this is a test error")}, startResult.Error)
+	assert.Equal(t, &action_kit_api.ActionKitError{Title: "Failed to read status", Detail: new("this is a test error")}, startResult.Error)
 	assert.Equal(t, "StatusBeforeError", (*startResult.State)["TestStep"].(string))
 	op.assertCall(t, "Status", ANY_ARG)
 }
