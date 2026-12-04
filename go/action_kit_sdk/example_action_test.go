@@ -115,7 +115,7 @@ func (action *ExampleAction) Prepare(_ context.Context, state *ExampleState, req
 	action.calls <- Call{"Prepare", []any{state, request}}
 	var config ExampleConfig
 	if err := extconversion.Convert(request.Config, &config); err != nil {
-		return nil, extension_kit.ToError("Failed to unmarshal the config.", err)
+		return nil, extension_kit.ToError("Failed to unmarshal the config", err)
 	}
 
 	state.TestStep = "PrepareBeforeError"
