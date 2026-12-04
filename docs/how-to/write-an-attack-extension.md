@@ -1,4 +1,4 @@
-# How To Write An Attack Extension
+# How to write an attack extension
 
 This how-to article will teach you how to write an extension using ActionKit that adds new attack capabilities. We will look closely at existing extensions to learn about semantic conventions, best practices, expected behavior and necessary boilerplate.
 

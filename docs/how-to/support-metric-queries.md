@@ -1,4 +1,4 @@
-# How To Write An Extension That Queries Metrics
+# How to write an extension that queries metrics
 
 This how-to article will teach you how to write an extension using ActionKit that adds a new action that queries metrics from Prometheus. We will look closely at existing extensions to learn about semantic conventions, best practices, expected behavior and necessary boilerplate.
 
@@ -92,7 +92,7 @@ action_kit_api.ActionDescription{
             Parameters: []action_kit_api.ActionParameter{
                 {
                     Name:     "query",
-                    Label:    "PromQL Query",
+                    Label:    "PromQL query",
                     Required: extutil.Ptr(true),
                     Type:     action_kit_api.String,
                 },

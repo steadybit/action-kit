@@ -1,4 +1,4 @@
-# Parameter Types
+# Parameter types
 
 Actions support parameters for configuration purposes. For example, you may want to use a parameter of type `duration` to configure how long an action is
 supposed to take. This document explains what the supported parameter types are and how they work.
@@ -196,7 +196,7 @@ expect.
 ```json
 {
   "name": "fullName",
-  "label": "Full Name",
+  "label": "Full name",
   "type": "string",
   "defaultValue": "Jane Doe"
 }
@@ -207,7 +207,7 @@ expect.
 ```json
 {
   "name": "fullName",
-  "label": "Full Name",
+  "label": "Full name",
   "type": "string",
   "options": [
     {
@@ -229,7 +229,7 @@ expect.
 ```json
 {
   "name": "fullName",
-  "label": "Full Name",
+  "label": "Full name",
   "type": "string",
   "optionsOnly": false,
   "options": [
@@ -294,7 +294,7 @@ identifiable by the `label` and `value` properties). Or options based on target 
 ```json
 {
   "name": "lightsaberCombatForm",
-  "label": "Lightsaber Combat Form",
+  "label": "Lightsaber combat form",
   "type": "string_array",
   "defaultValue": "[\"shii_cho\", \"ataru\"]",
   "options": [
@@ -368,7 +368,7 @@ If an action has a parameter of the `file` type, the [prepare](./action-api.md#p
 ```json
 {
   "name": "schematics",
-  "label": "Space Ship Schematics",
+  "label": "Space ship schematics",
   "type": "file",
   "acceptedFileTypes": [".svg", ".dwg"]
 }
@@ -540,7 +540,7 @@ For a common header in the settings field list, we support a `header` parameter 
 ```json
 {
   "name": "importantSettings",
-  "label": "Important Settings",
+  "label": "Important settings",
   "type": "header"
 }
 ```
@@ -711,7 +711,7 @@ used.
 ```json
 "parameterGroups": [
   {
-    "name": "Traffic Filter",
+    "name": "Traffic filter",
     "description": "Limit the attack to specific hosts, IPs or ports. Excludes win over includes."
   }
 ]
@@ -719,7 +719,7 @@ used.
 
 ### Guidelines
 
-- Name a group after what users look for in it, e.g. "Traffic Filter" rather than "Advanced" or "Options". The
+- Name a group after what users look for in it, e.g. "Traffic filter" rather than "Advanced" or "Options". The
   description is only visible once the group is expanded, so the name has to tell users whether to expand it.
 - Put several related parameters into a group. A single parameter is better shown directly, or left in
   "Additional Settings".
@@ -731,7 +731,7 @@ used.
 
 `advanced` is deprecated in favor of `group`. To migrate an action:
 
-- Put related parameters into a named group, e.g. "Traffic Filter". On platforms with group support, the group is
+- Put related parameters into a named group, e.g. "Traffic filter". On platforms with group support, the group is
   shown where its first parameter is in the list.
 - For the remaining advanced parameters, set `group: "Additional Settings"`, in Go the constant
   `action_kit_api.ParameterGroupAdditionalSettings`. Without it, platforms with group support put them into
@@ -757,22 +757,22 @@ used.
     },
     {
       "name": "hostname",
-      "label": "Include Hostnames",
+      "label": "Include hostnames",
       "type": "string_array",
       "advanced": true,
-      "group": "Traffic Filter"
+      "group": "Traffic filter"
     },
     {
       "name": "port",
-      "label": "Include Ports",
+      "label": "Include ports",
       "type": "string_array",
       "advanced": true,
-      "group": "Traffic Filter"
+      "group": "Traffic filter"
     }
   ],
   "parameterGroups": [
     {
-      "name": "Traffic Filter",
+      "name": "Traffic filter",
       "description": "Limit the attack to specific hosts, IPs or ports. Excludes win over includes."
     }
   ]

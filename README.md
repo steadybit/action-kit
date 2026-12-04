@@ -9,14 +9,15 @@ The Steadybit ActionKit enables the extension of Steadybit with new action capab
 - health and state checks and
 - every other runnable action!
 
-## Getting Started
+## Getting started
 
 We recommend that you read the following documentation to get started with ActionKit.
 
  - [Action API](/docs/action-api.md)
- - [How-To Write An Attack Extension](/docs/how-to/write-an-attack-extension.md) 
- - [Action Registration](/docs/action-registration.md)
+ - [How to write an attack extension](/docs/how-to/write-an-attack-extension.md)
+ - [Action registration](/docs/action-registration.md)
  - [Widgets](/docs/widgets.md)
+ - [Wording](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md): how to write labels, descriptions and other texts users see
  - [Terminology](/docs/terminology.md)
  - [Examples](/docs/examples.md)
  - [FAQ](/docs/faq.md)
