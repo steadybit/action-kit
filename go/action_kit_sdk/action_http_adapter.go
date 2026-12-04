@@ -31,6 +31,15 @@ const (
 	minHeartbeatInterval = 5 * time.Second
 )
 
+// Error titles the SDK uses in several places.
+const (
+	errTitleParseRequestBody        = "Failed to parse request body"
+	errTitleParseState              = "Failed to parse state"
+	errTitleEncodeState             = "Failed to encode action state"
+	errTitlePersistState            = "Failed to persist action state"
+	errTitleStateNotModifiedInPlace = "Please modify the state using the given state pointer"
+)
+
 type actionHttpAdapter[T any] struct {
 	description action_kit_api.ActionDescription
 	action      Action[T]
@@ -90,7 +99,7 @@ func (a *actionHttpAdapter[T]) handlePrepare(w http.ResponseWriter, r *http.Requ
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
 	}
 
 	unameInformation := extruntime.GetUnameInformation()
@@ -107,7 +116,7 @@ func (a *actionHttpAdapter[T]) handlePrepare(w http.ResponseWriter, r *http.Requ
 	var convertedState action_kit_api.ActionState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleEncodeState, conversionErr))
 		return
 	}
 	result.State = convertedState
@@ -125,7 +134,7 @@ func (a *actionHttpAdapter[T]) handlePrepare(w http.ResponseWriter, r *http.Requ
 	if a.description.Stop != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{ExecutionId: prepareActionRequestBody.ExecutionId, ActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist action state", err))
+			exthttp.WriteError(w, extension_kit.ToError(errTitlePersistState, err))
 			return
 		}
 	}
@@ -195,7 +204,7 @@ func parsePrepareActionRequestBody(w http.ResponseWriter, request []byte) *actio
 	var parsedBody action_kit_api.PrepareActionRequestBody
 	err := json.Unmarshal(request, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseRequestBody, err))
 		return nil
 	}
 	return &parsedBody
@@ -205,13 +214,13 @@ func (a *actionHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Reques
 	var parsedBody action_kit_api.StartActionRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseRequestBody, err))
 		return
 	}
 	state := a.action.NewEmptyState()
 	err = extconversion.Convert(parsedBody.State, &state)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseState, err))
 		return
 	}
 
@@ -221,13 +230,13 @@ func (a *actionHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Reques
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
 	}
 
 	var convertedState action_kit_api.ActionState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleEncodeState, conversionErr))
 		return
 	}
 	result.State = &convertedState
@@ -245,7 +254,7 @@ func (a *actionHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Reques
 	if a.description.Stop != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{ExecutionId: parsedBody.ExecutionId, ActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist action state", err))
+			exthttp.WriteError(w, extension_kit.ToError(errTitlePersistState, err))
 			return
 		}
 
@@ -271,7 +280,7 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 	var parsedBody action_kit_api.ActionStatusRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseRequestBody, err))
 		return
 	}
 
@@ -299,7 +308,7 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 	state := action.NewEmptyState()
 	err = extconversion.Convert(parsedBody.State, &state)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseState, err))
 		return
 	}
 
@@ -309,13 +318,13 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
 	}
 
 	var convertedState action_kit_api.ActionState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleEncodeState, conversionErr))
 		return
 	}
 	result.State = &convertedState
@@ -333,7 +342,7 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 	if a.description.Stop != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{ExecutionId: parsedBody.ExecutionId, ActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist action state", err))
+			exthttp.WriteError(w, extension_kit.ToError(errTitlePersistState, err))
 			return
 		}
 	}
@@ -351,7 +360,7 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 	var parsedBody action_kit_api.StopActionRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseRequestBody, err))
 		return
 	}
 
@@ -375,7 +384,7 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 	state := action.NewEmptyState()
 	err = extconversion.Convert(parsedBody.State, &state)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseState, err))
 		return
 	}
 
@@ -426,7 +435,7 @@ func (a *actionHttpAdapter[T]) handleQueryMetric(w http.ResponseWriter, r *http.
 	var parsedBody action_kit_api.QueryMetricsRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errTitleParseRequestBody, err))
 		return
 	}
 
