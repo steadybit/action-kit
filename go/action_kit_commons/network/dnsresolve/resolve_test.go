@@ -118,6 +118,74 @@ no servers could be reached`, i...)
 	}
 }
 
+func TestHostnameResolver_cname(t *testing.T) {
+	tests := []struct {
+		name      string
+		output    string
+		hostnames []string
+		want      []net.IP
+		wantErr   string
+	}{
+		{
+			name: "single CNAME",
+			output: `www.example.com. IN CNAME example.com.
+example.com. IN A 192.0.2.1`,
+			hostnames: []string{"www.example.com"},
+			want:      []net.IP{net.ParseIP("192.0.2.1")},
+		},
+		{
+			name: "multi-hop CNAME with A and AAAA, mixed case",
+			output: `WWW.example.com. IN CNAME cdn.example.net.
+cdn.example.net. IN CNAME edge.example.net.
+edge.example.net. IN A 192.0.2.1
+edge.example.net. IN AAAA 2001:db8::1`,
+			hostnames: []string{"www.EXAMPLE.com"},
+			want:      []net.IP{net.ParseIP("192.0.2.1"), net.ParseIP("2001:db8::1")},
+		},
+		{
+			name: "CNAME and plain host together",
+			output: `www.example.com. IN CNAME example.com.
+example.com. IN A 192.0.2.1
+other.test. IN A 192.0.2.2`,
+			hostnames: []string{"www.example.com", "other.test"},
+			want:      []net.IP{net.ParseIP("192.0.2.1"), net.ParseIP("192.0.2.2")},
+		},
+		{
+			name:      "dangling CNAME fails",
+			output:    `www.example.com. IN CNAME missing.example.com.`,
+			hostnames: []string{"www.example.com"},
+			wantErr:   "could not resolve hostnames: 'www.example.com'",
+		},
+		{
+			name: "CNAME loop fails",
+			output: `a.test. IN CNAME b.test.
+b.test. IN CNAME a.test.`,
+			hostnames: []string{"a.test"},
+			wantErr:   "could not resolve hostnames: 'a.test'",
+		},
+		{
+			name: "only the dangling one is reported",
+			output: `ok.test. IN CNAME target.test.
+target.test. IN A 192.0.2.1
+bad.test. IN CNAME missing.test.`,
+			hostnames: []string{"ok.test", "bad.test"},
+			wantErr:   "could not resolve hostnames: 'bad.test'",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := resolve(context.Background(), &mockDig{output: []byte(tt.output)}, tt.hostnames...)
+			if tt.wantErr != "" {
+				assert.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			assert.NoError(t, err)
+			assert.ElementsMatch(t, tt.want, got)
+		})
+	}
+}
+
 func TestHostnameResolver_rejects_hostnames_with_whitespace(t *testing.T) {
 	// Hostnames are written line-by-line into dig's stdin, so whitespace (esp. a newline)
 	// must be rejected rather than injecting an extra query.
