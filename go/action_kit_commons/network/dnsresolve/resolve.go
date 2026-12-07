@@ -63,6 +63,10 @@ func resolve(ctx context.Context, d dig, hostnames ...string) ([]net.IP, error) 
 
 	var resolved []net.IP
 	var messages []string
+	// owner names (lowercase, no trailing dot) that have at least one A/AAAA record
+	addressed := make(map[string]struct{})
+	// CNAME alias -> target (lowercase, no trailing dot)
+	cnames := make(map[string]string)
 
 	scanner := bufio.NewScanner(bytes.NewReader(outb))
 	for scanner.Scan() {
@@ -71,18 +75,26 @@ func resolve(ctx context.Context, d dig, hostnames ...string) ([]net.IP, error) 
 			messages = append(messages, strings.TrimSpace(after))
 			continue
 		} else if fields := strings.Fields(line); len(fields) >= 4 {
+			name := normalizeName(fields[0])
+			if strings.EqualFold(fields[2], "CNAME") {
+				// Only the final A/AAAA records are returned; the CNAME chain is just used
+				// to attribute those addresses to the originally requested hostname.
+				cnames[name] = normalizeName(fields[3])
+				continue
+			}
 			ip := net.ParseIP(fields[3])
 			if ip == nil {
 				// Skip lines whose answer isn't a valid IP rather than appending a nil IP.
 				continue
 			}
-			domain := strings.TrimSuffix(fields[0], ".")
 			resolved = append(resolved, ip)
-			unresolved = slices.DeleteFunc(unresolved, func(hostname string) bool {
-				return strings.EqualFold(hostname, domain)
-			})
+			addressed[name] = struct{}{}
 		}
 	}
+
+	unresolved = slices.DeleteFunc(unresolved, func(hostname string) bool {
+		return hasAddress(normalizeName(hostname), cnames, addressed)
+	})
 
 	if err != nil {
 		detail := ""
@@ -101,6 +113,26 @@ func resolve(ctx context.Context, d dig, hostnames ...string) ([]net.IP, error) 
 	})
 
 	return resolved, nil
+}
+
+func normalizeName(name string) string {
+	return strings.ToLower(strings.TrimSuffix(name, "."))
+}
+
+// hasAddress follows the CNAME chain starting at name and reports whether it ends in a
+// name that has an A/AAAA record. A dangling CNAME or a CNAME loop yields false.
+func hasAddress(name string, cnames map[string]string, addressed map[string]struct{}) bool {
+	for hops := 0; hops <= len(cnames); hops++ {
+		if _, ok := addressed[name]; ok {
+			return true
+		}
+		next, ok := cnames[name]
+		if !ok {
+			return false
+		}
+		name = next
+	}
+	return false
 }
 
 func dnsTimeout() int {
