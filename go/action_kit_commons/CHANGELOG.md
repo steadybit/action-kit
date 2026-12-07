@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.4
+
+- fix(dnsresolve): hostnames that are a CNAME resolve to the addresses at the end of the alias chain. Before, `dig` answers listing the addresses under the alias target were not attributed to the requested hostname, so network attacks failed with "could not resolve hostnames". A dangling CNAME or a CNAME loop still fails. Thanks to @jay-hankins (#577).
+
 ## 1.16.3
 
 - fix(netfault): `PreflightCheck` refuses an attack that needs more tc commands than an interface supports, e.g. because of a long list of single excluded ports. Before, the attack started without any effect and its Stop then failed with "Failed to revert network settings". The error now names the commands needed per interface, the limit (which counts the automatic excludes for the agent and extensions too), and to narrow the attack or use port ranges or CIDRs. Reverting such an attack succeeds without running anything, as it was never applied.
