@@ -385,11 +385,11 @@ func TestUnmarshalMetricQuery(t *testing.T) {
 }
 
 func TestParameterGroupWithoutDescription(t *testing.T) {
-	marshalled, err := json.Marshal(ParameterGroup{Name: "Traffic Filter"})
+	marshalled, err := json.Marshal(ParameterGroup{Name: "Traffic filter"})
 	require.NoError(t, err)
-	require.JSONEq(t, `{"name":"Traffic Filter"}`, string(marshalled))
+	require.JSONEq(t, `{"name":"Traffic filter"}`, string(marshalled))
 
 	var unmarshalled ParameterGroup
-	require.NoError(t, json.Unmarshal([]byte(`{"name":"Traffic Filter"}`), &unmarshalled))
-	require.Equal(t, ParameterGroup{Name: "Traffic Filter"}, unmarshalled)
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"Traffic filter"}`), &unmarshalled))
+	require.Equal(t, ParameterGroup{Name: "Traffic filter"}, unmarshalled)
 }
