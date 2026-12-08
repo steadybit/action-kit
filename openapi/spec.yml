@@ -1037,7 +1037,7 @@ components:
           maxLength: 64
           description: >-
             Name of the expandable group this parameter is shown in, e.g.
-            "Traffic Filter". The name identifies the group and is its title.
+            "Traffic filter". The name identifies the group and is its title.
             Group names are compared after trimming, collapsing whitespace and
             ignoring case; a blank name means no group. Parameters with the
             same group are shown together, at the position of the first of them
