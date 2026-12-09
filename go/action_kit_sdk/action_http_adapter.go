@@ -153,7 +153,7 @@ func parseRequestAndHandleFiles(w http.ResponseWriter, r *http.Request, body []b
 		err = os.MkdirAll(folder, 0755)
 		for parameterName, fileHeaders := range r.MultipartForm.File {
 			if len(fileHeaders) > 1 {
-				exthttp.WriteError(w, extension_kit.ToError(fmt.Sprintf("Too many Fileheaders for parameter %s", parameterName), err))
+				exthttp.WriteError(w, extension_kit.ToError(fmt.Sprintf("Too many file headers for parameter %s", parameterName), err))
 				return nil
 			}
 			filename := folder + "/" + filepath.Base(fileHeaders[0].Filename)
@@ -375,7 +375,7 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 	if stopEvent := getStopEvent(parsedBody.ExecutionId); stopEvent != nil {
 		exthttp.WriteBody(w, action_kit_api.StopResult{
 			Error: &action_kit_api.ActionKitError{
-				Title: fmt.Sprintf("Action was stopped by extension %s", stopEvent.reason),
+				Title: fmt.Sprintf("Action was stopped by extension: %s", stopEvent.reason),
 			},
 		})
 		return
