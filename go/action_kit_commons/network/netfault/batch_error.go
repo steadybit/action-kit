@@ -109,7 +109,7 @@ func addTcErrorHints(errs []batchError) []batchError {
 		if contains(tcErrorKernelConfig, strings.ToLower(e.Msg)) {
 			return append([]batchError{
 				{
-					Msg:      "Kernel configuration error. Please check if the required kernel modules are loaded.",
+					Msg:      "Kernel configuration error. Check that the required kernel modules are loaded.",
 					Lineno:   0,
 					Filename: "",
 				}, {

@@ -110,7 +110,7 @@ Command failed -:3 (and 3 more)
 			},
 			assert: func(t assert.TestingT, err error, message string) {
 				assert.Equal(t, 5, len(err.(*batchErrors).Errors))
-				assert.Equal(t, "Kernel configuration error. Please check if the required kernel modules are loaded.", err.(*batchErrors).Errors[0].Msg)
+				assert.Equal(t, "Kernel configuration error. Check that the required kernel modules are loaded.", err.(*batchErrors).Errors[0].Msg)
 				assert.Equal(t, "This is expected, for example, when using minikube under Windows with WLS2 (https://github.com/microsoft/WSL/issues/6065).", err.(*batchErrors).Errors[1].Msg)
 				assert.Equal(t, "Error: Specified qdisc kind is unknown.", err.(*batchErrors).Errors[2].Msg)
 				assert.Equal(t, "Error: Failed to find specified qdisc.", err.(*batchErrors).Errors[3].Msg)

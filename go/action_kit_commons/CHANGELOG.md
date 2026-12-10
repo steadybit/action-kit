@@ -3,6 +3,7 @@
 ## Unreleased
 
 - fix: texts quote values and labels with double quotes instead of single quotes
+- fix: the kernel configuration error states the next step without "please"
 
 ## 1.16.4
 
