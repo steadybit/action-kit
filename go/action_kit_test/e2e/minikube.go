@@ -659,7 +659,7 @@ func (m *Minikube) DeleteIngress(ingress metav1.Object) error {
 }
 
 // Exec executes a command in a container of a pod
-// Deprecated: Please use PodExec instead
+// Deprecated: Use PodExec instead.
 func (m *Minikube) Exec(pod metav1.Object, containername string, cmd ...string) (string, error) {
 	return m.PodExec(pod, containername, cmd...)
 }

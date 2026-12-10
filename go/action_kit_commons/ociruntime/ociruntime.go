@@ -40,7 +40,7 @@ func initNsMountPath() string {
 	if fromEnv := os.Getenv("STEADYBIT_EXTENSION_NSMOUNT_PATH"); fromEnv != "" {
 		path = fromEnv
 	} else if fromEnv = os.Getenv("STEADYBIT_EXTENSION_RUNC_NSMOUNT_PATH"); fromEnv != "" {
-		log.Warn().Msg("The STEADYBIT_EXTENSION_RUNC_NSMOUNT_PATH environment variable is deprecated, please use STEADYBIT_EXTENSION_NSMOUNT_PATH instead.")
+		log.Warn().Msg("The STEADYBIT_EXTENSION_RUNC_NSMOUNT_PATH environment variable is deprecated. Use STEADYBIT_EXTENSION_NSMOUNT_PATH instead.")
 		path = fromEnv
 	}
 
@@ -103,7 +103,7 @@ func ConfigFromEnvironment() Config {
 	if slices.ContainsFunc(os.Environ(), func(env string) bool {
 		return strings.HasPrefix(strings.ToLower(env), "steadybit_extension_runc")
 	}) {
-		log.Warn().Msg("The STEADYBIT_EXTENSION_RUNC_* environment variables are deprecated, please use STEADYBIT_EXTENSION_OCIRUNTIME_* instead.")
+		log.Warn().Msg("The STEADYBIT_EXTENSION_RUNC_* environment variables are deprecated. Use STEADYBIT_EXTENSION_OCIRUNTIME_* instead.")
 		prefix = "steadybit_extension_runc"
 	}
 

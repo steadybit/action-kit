@@ -122,7 +122,7 @@ components:
           description: >-
             Optional target selection query using Steadybit's query language to further narrows down selectable targets.
             For example: aws.account="" AND aws.zone.id=""
-            For more information about the query language, please inspect Steadybit's documentation:
+            For more information about the query language, see Steadybit's documentation:
               https://docs.steadybit.com/use-steadybit/query-language
         selectionTemplates:
           $ref: '#/components/schemas/TargetSelectionTemplates'
@@ -181,7 +181,7 @@ components:
           description: |
             The target selection query is defined using Steadybit's query language. For example:
               aws.account="" AND aws.zone.id=""
-            For more information about the query language, please inspect Steadybit's documentation:
+            For more information about the query language, see Steadybit's documentation:
               https://docs.steadybit.com/use-steadybit/query-language
           maxLength: 1024
       required:

@@ -37,7 +37,7 @@ const (
 	errTitleParseState              = "Failed to parse state"
 	errTitleEncodeState             = "Failed to encode action state"
 	errTitlePersistState            = "Failed to persist action state"
-	errTitleStateNotModifiedInPlace = "Please modify the state using the given state pointer"
+	errTitleStateNotModifiedInPlace = "Modify the state through the given state pointer"
 )
 
 type actionHttpAdapter[T any] struct {

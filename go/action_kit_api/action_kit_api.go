@@ -1271,7 +1271,7 @@ type TargetSelection struct {
 	// SelectionTemplates Users that want to configure an action with a targetType need to define a target selection through the query UI or query language. Extensions can define selection templates to help users define such target selections.
 	SelectionTemplates *TargetSelectionTemplates `json:"selectionTemplates,omitempty"`
 
-	// TargetQuery Optional target selection query using Steadybit's query language to further narrows down selectable targets. For example: aws.account="" AND aws.zone.id="" For more information about the query language, please inspect Steadybit's documentation:
+	// TargetQuery Optional target selection query using Steadybit's query language to further narrows down selectable targets. For example: aws.account="" AND aws.zone.id="" For more information about the query language, see Steadybit's documentation:
 	//   https://docs.steadybit.com/use-steadybit/query-language
 	TargetQuery *string `json:"targetQuery,omitempty"`
 
@@ -1298,7 +1298,7 @@ type TargetSelectionTemplate struct {
 
 	// Query The target selection query is defined using Steadybit's query language. For example:
 	//   aws.account="" AND aws.zone.id=""
-	// For more information about the query language, please inspect Steadybit's documentation:
+	// For more information about the query language, see Steadybit's documentation:
 	//   https://docs.steadybit.com/use-steadybit/query-language
 	Query string `json:"query"`
 }
@@ -1992,20 +1992,20 @@ var swaggerSpec = []string{
 	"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",
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

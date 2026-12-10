@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: the deprecation warnings for the `STEADYBIT_EXTENSION_RUNC_*` environment variables state the replacement without "please"
+
 ## 1.16.5
 
 - fix: texts quote values and labels with double quotes instead of single quotes
