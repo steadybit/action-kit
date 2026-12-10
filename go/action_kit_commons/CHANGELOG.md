@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: texts quote values and labels with double quotes instead of single quotes
+
 ## 1.16.4
 
 - fix(dnsresolve): hostnames that are a CNAME resolve to the addresses at the end of the alias chain. Before, `dig` answers listing the addresses under the alias target were not attributed to the requested hostname, so network attacks failed with "could not resolve hostnames". A dangling CNAME or a CNAME loop still fails. Thanks to @jay-hankins (#577).

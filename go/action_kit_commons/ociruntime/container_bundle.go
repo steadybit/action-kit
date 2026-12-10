@@ -46,19 +46,19 @@ func (b *containerBundle) mountRootfsOverlay(ctx context.Context, image string) 
 	upper := filepath.Join(b.path, "upper")
 	err := os.MkdirAll(upper, 0775)
 	if err != nil {
-		return fmt.Errorf("failed to create directory '%s': %w", upper, err)
+		return fmt.Errorf("failed to create directory \"%s\": %w", upper, err)
 	}
 
 	work := filepath.Join(b.path, "work")
 	err = os.MkdirAll(work, 0775)
 	if err != nil {
-		return fmt.Errorf("failed to create directory '%s': %w", work, err)
+		return fmt.Errorf("failed to create directory \"%s\": %w", work, err)
 	}
 
 	rootfs := filepath.Join(b.path, "rootfs")
 	err = os.MkdirAll(rootfs, 0775)
 	if err != nil {
-		return fmt.Errorf("failed to create directory '%s': %w", rootfs, err)
+		return fmt.Errorf("failed to create directory \"%s\": %w", rootfs, err)
 	}
 
 	log.Trace().

@@ -72,7 +72,7 @@ func TestHostnameResolver_ResolveHostnames_errorhandling(t *testing.T) {
 			output: []byte(""),
 			want:   []net.IP{},
 			wantErr: func(t assert.TestingT, err error, i ...any) bool {
-				return assert.ErrorContains(t, err, "could not resolve hostnames: 'steadybit.com'", i...)
+				return assert.ErrorContains(t, err, "could not resolve hostnames: \"steadybit.com\"", i...)
 			},
 		},
 		{
@@ -154,14 +154,14 @@ other.test. IN A 192.0.2.2`,
 			name:      "dangling CNAME fails",
 			output:    `www.example.com. IN CNAME missing.example.com.`,
 			hostnames: []string{"www.example.com"},
-			wantErr:   "could not resolve hostnames: 'www.example.com'",
+			wantErr:   "could not resolve hostnames: \"www.example.com\"",
 		},
 		{
 			name: "CNAME loop fails",
 			output: `a.test. IN CNAME b.test.
 b.test. IN CNAME a.test.`,
 			hostnames: []string{"a.test"},
-			wantErr:   "could not resolve hostnames: 'a.test'",
+			wantErr:   "could not resolve hostnames: \"a.test\"",
 		},
 		{
 			name: "only the dangling one is reported",
@@ -169,7 +169,7 @@ b.test. IN CNAME a.test.`,
 target.test. IN A 192.0.2.1
 bad.test. IN CNAME missing.test.`,
 			hostnames: []string{"ok.test", "bad.test"},
-			wantErr:   "could not resolve hostnames: 'bad.test'",
+			wantErr:   "could not resolve hostnames: \"bad.test\"",
 		},
 	}
 

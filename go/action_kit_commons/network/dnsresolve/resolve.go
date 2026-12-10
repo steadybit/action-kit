@@ -55,7 +55,7 @@ func resolve(ctx context.Context, d dig, hostnames ...string) ([]net.IP, error) 
 	}
 
 	if len(invalid) > 0 {
-		return nil, fmt.Errorf("could not resolve invalid hostnames: '%s'", strings.Join(invalid, "', '"))
+		return nil, fmt.Errorf("could not resolve invalid hostnames: \"%s\"", strings.Join(invalid, "\", \""))
 	}
 
 	outb, err := d.run(ctx, []string{"-f-", fmt.Sprintf("+timeout=%d", dnsTimeout()), "+noall", "+nottlid", "+answer"}, strings.NewReader(sb.String()))
@@ -105,7 +105,7 @@ func resolve(ctx context.Context, d dig, hostnames ...string) ([]net.IP, error) 
 	}
 
 	if len(unresolved) > 0 {
-		return nil, fmt.Errorf("could not resolve hostnames: '%s'", strings.Join(unresolved, "', '"))
+		return nil, fmt.Errorf("could not resolve hostnames: \"%s\"", strings.Join(unresolved, "\", \""))
 	}
 
 	slices.SortFunc(resolved, func(a, b net.IP) int {
