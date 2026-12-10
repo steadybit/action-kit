@@ -56,7 +56,7 @@ Action descriptions expose information about the presentation, configuration and
 - Which configuration options should be presented to end-users within the user interface?
 - Can the action be stopped, or is this an instantaneous event, e.g., host reboots?
 
-Action description is a somewhat evolved topic. For more information on action parameters, please refer to our [parameter types](./parameter-types.md)
+Action description is a somewhat evolved topic. For more information on action parameters, see our [parameter types](./parameter-types.md)
 documentation.
 
 ### Example
@@ -85,7 +85,7 @@ documentation.
     "timeControl": "internal",
     "hint": {
       "type": "warning",
-      "content": "This can be dangerous! Please have a look [here](https://foo.bar/baz) first."
+      "content": "This can be dangerous! Have a look [here](https://foo.bar/baz) first."
     },
     "quantityRestriction": "none",
     "missingQuerySelection": "include_none",

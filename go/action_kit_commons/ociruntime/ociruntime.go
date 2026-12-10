@@ -203,7 +203,7 @@ func (r *defaultRuntime) Create(ctx context.Context, image string, id string) (C
 
 	log.Trace().Str("bundle", bundle.path).Msg("creating container bundle")
 	if err := os.MkdirAll(bundle.path, 0775); err != nil {
-		return nil, fmt.Errorf("failed to create directory '%s': %w", bundle.path, err)
+		return nil, fmt.Errorf("failed to create directory \"%s\": %w", bundle.path, err)
 	}
 	bundle.addFinalizer(func() error {
 		log.Trace().Str("bundle", bundle.path).Msg("removing container bundle")
@@ -361,7 +361,7 @@ func (b *containerBundle) writeSpec(spec *specs.Spec) error {
 func (r *defaultRuntime) generateCachedSpec() {
 	bundle := filepath.Join(steadybitBundlesPath, "temp")
 	if err := os.MkdirAll(bundle, 0775); err != nil {
-		r.cachedSpec.err = fmt.Errorf("failed to create temporary bundle directory '%s': %w", bundle, err)
+		r.cachedSpec.err = fmt.Errorf("failed to create temporary bundle directory \"%s\": %w", bundle, err)
 		return
 	}
 	defer func() { _ = os.RemoveAll(bundle) }()
@@ -418,7 +418,7 @@ func extractImage(src, dst string) error {
 
 	err := os.MkdirAll(dst, 0775)
 	if err != nil {
-		return fmt.Errorf("failed to create directory '%s': %w", dst, err)
+		return fmt.Errorf("failed to create directory \"%s\": %w", dst, err)
 	}
 
 	log.Trace().Str("src", src).Str("dst", dst).Msg("extracting sidecar image")

@@ -88,7 +88,7 @@ type ErrNoDefaultLocalRule struct {
 }
 
 func (e *ErrNoDefaultLocalRule) Error() string {
-	return fmt.Sprintf("blocking localhost traffic requires the default routing rule '0: from all lookup local' (%s), but it was not found. The routing rules seem to be customized; localhost traffic cannot be blocked safely.", e.Family)
+	return fmt.Sprintf("blocking localhost traffic requires the default routing rule \"0: from all lookup local\" (%s), but it was not found. The routing rules seem to be customized; localhost traffic cannot be blocked safely.", e.Family)
 }
 
 // preflightLocalTableRule verifies the default `pref 0 lookup local` rule is

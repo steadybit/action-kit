@@ -120,7 +120,7 @@ func Query(ctx context.Context, body []byte) (*action_kit_api.QueryMetricsResult
 
 	instance, err := extinstance.FindInstanceByName(request.Target.Name)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to find Prometheus instance named '%s'", request.Target.Name), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to find Prometheus instance named \"%s\"", request.Target.Name), err)
 	}
 
 	client, err := instance.GetApiClient()
@@ -135,7 +135,7 @@ func Query(ctx context.Context, body []byte) (*action_kit_api.QueryMetricsResult
 
 	result, _, err := client.Query(ctx, query.(string), request.Timestamp)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute Prometheus query against instance '%s' at timestamp %s with query '%s'",
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute Prometheus query against instance \"%s\" at timestamp %s with query \"%s\"",
 			request.Target.Name,
 			request.Timestamp,
 			query),
