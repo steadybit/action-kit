@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: the error title "Modify the state through the given state pointer" states the next step without "please"
+
 ## 1.4.4
 
 - fix: the SDK's own error titles ("Failed to start action", "Failed to parse request body" and so on) no longer end with a full stop, like other titles. See the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md#punctuation).
