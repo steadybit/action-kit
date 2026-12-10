@@ -1271,7 +1271,7 @@ type TargetSelection struct {
 	// SelectionTemplates Users that want to configure an action with a targetType need to define a target selection through the query UI or query language. Extensions can define selection templates to help users define such target selections.
 	SelectionTemplates *TargetSelectionTemplates `json:"selectionTemplates,omitempty"`
 
-	// TargetQuery Optional target selection query using Steadybit's query language to further narrows down selectable targets. For example: aws.account="" AND aws.zone.id="" For more information about the query language, please inspect Steadybit's documentation:
+	// TargetQuery Optional target selection query using Steadybit's query language to further narrows down selectable targets. For example: aws.account="" AND aws.zone.id="" For more information about the query language, see Steadybit's documentation:
 	//   https://docs.steadybit.com/use-steadybit/query-language
 	TargetQuery *string `json:"targetQuery,omitempty"`
 
@@ -1298,7 +1298,7 @@ type TargetSelectionTemplate struct {
 
 	// Query The target selection query is defined using Steadybit's query language. For example:
 	//   aws.account="" AND aws.zone.id=""
-	// For more information about the query language, please inspect Steadybit's documentation:
+	// For more information about the query language, see Steadybit's documentation:
 	//   https://docs.steadybit.com/use-steadybit/query-language
 	Query string `json:"query"`
 }
