@@ -75,7 +75,7 @@ In addition to what the action API docs mention, attacks will typically want to 
 	// Source: https://github.com/steadybit/extension-aws/blob/c3b268b28291024a8e4bed67fe765533367118d5/extec2/instance_attack_state.go#L94-L107
 	instanceId := request.Target.Attributes["aws-ec2.instance.id"]
 	if instanceId == nil || len(instanceId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'aws-ec2.instance.id' tag.", nil)
+		return nil, extension_kit.ToError("Target is missing the \"aws-ec2.instance.id\" tag.", nil)
 	}
 
 	action := request.Config["action"]
@@ -160,7 +160,7 @@ Stop is the final endpoint. It is optional. When it is defined, the implementati
 	// Source: https://github.com/steadybit/extension-kong/blob/2c2dfbbd98b69c12e033356ae10c95fc38c573e4/services/request_termination_attack.go#L267-L270
 	err := instance.DeletePlugin(&pluginId)
 	if err != nil {
-		return attack_kit_api.Ptr(utils.ToError(fmt.Sprintf("Failed to delete plugin within Kong for plugin ID '%s'", pluginId), err))
+		return attack_kit_api.Ptr(utils.ToError(fmt.Sprintf("Failed to delete plugin within Kong for plugin ID \"%s\"", pluginId), err))
 	}
 ```
 

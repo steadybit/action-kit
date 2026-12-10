@@ -236,7 +236,7 @@ Each log that is displayed is a representation of a Message. Messages can be sen
 e.g.
 ```go
 action_kit_api.Message{
-    Message:   "Pulling image 'steadybit/bestseller-fashion'",
+    Message:   "Pulling image \"steadybit/bestseller-fashion\"",
     Type:      extutil.Ptr("KUBERNETES_EVENTS"),
     Level:     action_kit_api.Info,
     Timestamp: extutil.Ptr(event.LastTimestamp.Time),
