@@ -74,5 +74,5 @@ If you like to use this feature, you need to:
     - also add the Param as an ARG in your Dockerfile: `ARG ADDITIONAL_BUILD_PARAMS`
   - add the parameter to the `Makefile`'s `container` target: `docker build --build-arg ADDITIONAL_BUILD_PARAMS="-cover" -t extension-foo:latest .`
 - Add endpoints to your extension which allows the e2e-test-runtime to download the coverage data: `action_kit_sdk.RegisterCoverageEndpoints()`
-- Add the new coverage-output to the `sonar-project.properties`: Example `sonar.go.coverage.reportPaths=coverage.out,e2e/e2e-coverage-docker.out`
+- Add the new coverage-output to the `sonar-project.properties`: Example `sonar.go.coverage.reportPaths=coverage.out,e2e/e2e-coverage-containerd.out`, one report per runtime the tests run with (`e2e-coverage-<runtime>.out`)
 - Add the new coverage-output to `.gitignore`

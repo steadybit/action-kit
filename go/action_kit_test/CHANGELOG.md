@@ -2,6 +2,9 @@
 
 ## 1.4.18
 
+- feat: the e2e tests run minikube with containerd by default instead of docker, as most Kubernetes clusters use
+  containerd. The e2e coverage report is then `e2e/e2e-coverage-containerd.out`, so extensions relying on the default
+  need it in `sonar.go.coverage.reportPaths`; `WithRuntimes(RuntimeDocker)` keeps the previous behaviour
 - chore: use `action_kit_api.GetSpec` instead of the deprecated `GetSwagger` (same result; `GetSwagger` now only calls it)
 - chore(deps): `action_kit_api` v2.10.5 → v2.11.2, `extension-kit` 1.12.3 → 1.13.2, `k8s.io/api`, `k8s.io/apimachinery` and `k8s.io/client-go` 0.37.2 → 0.37.3
 
