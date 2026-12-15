@@ -234,7 +234,7 @@ type MinikubeOpts struct {
 }
 
 var defaultMiniKubeOpts = MinikubeOpts{
-	runtimes: []Runtime{RuntimeDocker},
+	runtimes: []Runtime{RuntimeContainerd},
 	driver:   "docker",
 }
 
