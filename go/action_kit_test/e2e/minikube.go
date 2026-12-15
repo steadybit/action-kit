@@ -558,32 +558,68 @@ func (m *Minikube) DeletePod(pod metav1.Object) error {
 	return m.GetClient().CoreV1().Pods(pod.GetNamespace()).Delete(context.Background(), pod.GetName(), metav1.DeleteOptions{GracePeriodSeconds: new(int64(0))})
 }
 
+// WaitForDeploymentPhase waits until the deployment has rolled out all its pods and they have the phase, and returns
+// the pods in the phase. The deployment must exist under the given name.
 func (m *Minikube) WaitForDeploymentPhase(deployment metav1.Object, phase corev1.PodPhase, labelSelector string, duration time.Duration) ([]corev1.Pod, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), duration)
 	defer cancel()
 
-	var violatingPhase corev1.PodPhase
+	var lastState string
 	for {
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("pod %s/%s did not reach phase %s. some have %s", deployment.GetNamespace(), deployment.GetName(), phase, violatingPhase)
+			return nil, fmt.Errorf("pods of deployment %s/%s did not reach phase %s: %s", deployment.GetNamespace(), deployment.GetName(), phase, lastState)
 		case <-time.After(200 * time.Millisecond):
-			podList, err := m.GetClient().CoreV1().Pods(deployment.GetNamespace()).List(context.Background(), metav1.ListOptions{LabelSelector: labelSelector})
+			// errors are retried until the timeout, as the deployment may not exist yet (e.g. coredns at startup)
+			current, err := m.GetClient().AppsV1().Deployments(deployment.GetNamespace()).Get(ctx, deployment.GetName(), metav1.GetOptions{})
 			if err != nil {
-				return nil, err
+				lastState = err.Error()
+				continue
 			}
-			allPodsHavePhase := true
-			for _, p := range podList.Items {
-				if p.Status.Phase != phase {
-					allPodsHavePhase = false
-					violatingPhase = p.Status.Phase
-				}
+			listed, err := m.ListPods(ctx, deployment.GetNamespace(), labelSelector)
+			if err != nil {
+				lastState = err.Error()
+				continue
 			}
-			if allPodsHavePhase {
-				return podList.Items, nil
+			pods, done := deploymentPodsInPhase(current, notDeleting(listed), phase)
+			if done {
+				return pods, nil
 			}
+			lastState = deploymentState(current, listed)
 		}
 	}
+}
+
+// deploymentPodsInPhase returns the pods in the phase, and whether the deployment rolled out and has as many pods in
+// the phase as it wants. Checking the pods alone isn't enough: right after creating a deployment, its pods don't exist
+// yet. Pods in other phases are left out, such as evicted ones or others matching the selector.
+func deploymentPodsInPhase(deployment *appsv1.Deployment, pods []corev1.Pod, phase corev1.PodPhase) ([]corev1.Pod, bool) {
+	var inPhase []corev1.Pod
+	for _, pod := range pods {
+		if pod.Status.Phase == phase {
+			inPhase = append(inPhase, pod)
+		}
+	}
+	desired := desiredReplicas(deployment)
+	status := deployment.Status
+	rolledOut := status.ObservedGeneration >= deployment.Generation && status.UpdatedReplicas == desired && status.Replicas == desired
+	return inPhase, rolledOut && len(inPhase) >= int(desired)
+}
+
+func desiredReplicas(deployment *appsv1.Deployment) int32 {
+	if deployment.Spec.Replicas == nil {
+		return 1
+	}
+	return *deployment.Spec.Replicas
+}
+
+func deploymentState(deployment *appsv1.Deployment, pods []corev1.Pod) string {
+	phases := make([]string, 0, len(pods))
+	for _, pod := range pods {
+		phases = append(phases, fmt.Sprintf("%s=%s", pod.Name, pod.Status.Phase))
+	}
+	status := deployment.Status
+	return fmt.Sprintf("desired %d, replicas %d, updated %d, generation %d observed %d, pods [%s]", desiredReplicas(deployment), status.Replicas, status.UpdatedReplicas, deployment.Generation, status.ObservedGeneration, strings.Join(phases, ", "))
 }
 
 func (m *Minikube) WaitForPodPhase(pod metav1.Object, phase corev1.PodPhase, duration time.Duration) error {
