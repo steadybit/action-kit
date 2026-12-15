@@ -189,19 +189,25 @@ func waitForStableReadyPods(minikube *Minikube, podLabelSelector string, timeout
 // activePods drops pods that are being deleted and returns the rest, a key identifying that set, and whether
 // all of them are ready.
 func activePods(listed []corev1.Pod) ([]corev1.Pod, string, bool) {
-	var pods []corev1.Pod
+	pods := notDeleting(listed)
 	var names []string
 	allReady := true
-	for _, pod := range listed {
-		if pod.DeletionTimestamp != nil {
-			continue
-		}
-		pods = append(pods, pod)
+	for _, pod := range pods {
 		names = append(names, pod.Name)
 		allReady = allReady && isPodReady(&pod)
 	}
 	sort.Strings(names)
 	return pods, strings.Join(names, ","), allReady
+}
+
+func notDeleting(listed []corev1.Pod) []corev1.Pod {
+	var pods []corev1.Pod
+	for _, pod := range listed {
+		if pod.DeletionTimestamp == nil {
+			pods = append(pods, pod)
+		}
+	}
+	return pods
 }
 
 func isPodReady(pod *corev1.Pod) bool {

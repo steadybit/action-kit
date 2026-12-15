@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.19
+
+- fix: `CreateDeployment` and `WaitForDeploymentPhase` wait until the deployment rolled out all its pods and they
+  have the phase, and return the pods in the phase. An empty pod list counted as done, so a deployment whose pods
+  weren't created yet returned no pods (flaky `assert.Len(t, nginx.Pods, 2)` in extension-kubernetes).
+  `WaitForDeploymentPhase` now needs the name of an existing Deployment, not of another workload
+
 ## 1.4.18
 
 - feat: the e2e tests run minikube with containerd by default instead of docker, as most Kubernetes clusters use
