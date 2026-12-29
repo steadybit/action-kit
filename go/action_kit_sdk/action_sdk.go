@@ -6,6 +6,7 @@ package action_kit_sdk
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"reflect"
@@ -191,7 +192,12 @@ func StopAction(ctx context.Context, executionId uuid.UUID, reason string) {
 }
 
 // RegisterCoverageEndpoints registers two endpoints which get called by action_kit_test to retrieve coverage data.
+// A binary built without `-cover` has no coverage data, so it does not get the endpoints.
 func RegisterCoverageEndpoints() {
+	if err := coverage.WriteMeta(io.Discard); err != nil {
+		log.Debug().Err(err).Msg("Binary is not instrumented for coverage, skipping the coverage endpoints.")
+		return
+	}
 	exthttp.RegisterHttpHandler("/coverage/meta", handleCoverageMeta)
 	exthttp.RegisterHttpHandler("/coverage/counters", handleCoverageCounters)
 }
