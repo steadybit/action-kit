@@ -5,6 +5,7 @@ package action_kit_sdk
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/steadybit/action-kit/go/action_kit_sdk/execlog"
 	"github.com/steadybit/action-kit/go/action_kit_sdk/state_persister"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extconversion"
@@ -93,17 +95,19 @@ func (a *actionHttpAdapter[T]) handlePrepare(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	state := a.action.NewEmptyState()
-	result, err := a.action.Prepare(r.Context(), &state, *prepareActionRequestBody)
+	ctx := execlog.WithCollector(r.Context(), prepareActionRequestBody.ExecutionId, a.description.Id)
+	result, err := a.action.Prepare(ctx, &state, *prepareActionRequestBody)
 	if result == nil {
 		result = &action_kit_api.PrepareResult{}
 	}
+	result.Messages = withLoggedMessages(ctx, result.Messages)
 
 	if result.State != nil {
 		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
 	}
 
 	unameInformation := extruntime.GetUnameInformation()
-	if unameInformation != "" {
+	if unameInformation != "" && osInfoNotYetSent(prepareActionRequestBody.ExecutionContext) {
 		if result.Messages == nil {
 			result.Messages = new([]action_kit_api.Message{})
 		}
@@ -224,10 +228,12 @@ func (a *actionHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	result, err := a.action.Start(r.Context(), &state)
+	ctx := execlog.WithCollector(r.Context(), parsedBody.ExecutionId, a.description.Id)
+	result, err := a.action.Start(ctx, &state)
 	if result == nil {
 		result = &action_kit_api.StartResult{}
 	}
+	result.Messages = withLoggedMessages(ctx, result.Messages)
 
 	if result.State != nil {
 		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
@@ -312,10 +318,12 @@ func (a *actionHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	result, err := action.Status(r.Context(), &state)
+	ctx := execlog.WithCollector(r.Context(), parsedBody.ExecutionId, a.description.Id)
+	result, err := action.Status(ctx, &state)
 	if result == nil {
 		result = &action_kit_api.StatusResult{}
 	}
+	result.Messages = withLoggedMessages(ctx, result.Messages)
 
 	if result.State != nil {
 		exthttp.WriteError(w, extension_kit.ToError(errTitleStateNotModifiedInPlace, err))
@@ -388,15 +396,18 @@ func (a *actionHttpAdapter[T]) handleStop(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	result, err := action.Stop(r.Context(), &state)
+	ctx := execlog.WithCollector(r.Context(), parsedBody.ExecutionId, a.description.Id)
+	result, err := action.Stop(ctx, &state)
 	if result == nil {
 		result = &action_kit_api.StopResult{}
 	}
 	if err != nil {
 		// Still an HTTP error response: the agent retries a stop that fails with one, which a 200 with an error would skip.
+		// It carries no Messages, so the lines logged with execlog are only in the extension's log.
 		exthttp.WriteError(w, *extension_kit.AsExtensionError(err, "Failed to stop action"))
 		return
 	}
+	result.Messages = withLoggedMessages(ctx, result.Messages)
 	if parsedBody.ExecutionId != uuid.Nil {
 		rememberStopResult(parsedBody.ExecutionId, result)
 	}
@@ -525,4 +536,16 @@ func getDescriptionWithDefaults[T any](action Action[T]) action_kit_api.ActionDe
 		}
 	}
 	return description
+}
+
+// withLoggedMessages puts the lines the action logged with execlog during the call before the Messages it returned.
+func withLoggedMessages(ctx context.Context, messages *action_kit_api.Messages) *action_kit_api.Messages {
+	logged := execlog.Collected(ctx)
+	if len(logged) == 0 {
+		return messages
+	}
+	if messages != nil {
+		logged = append(logged, *messages...)
+	}
+	return &logged
 }
