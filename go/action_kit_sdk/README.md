@@ -40,3 +40,22 @@ go get github.com/steadybit/action-kit/go/action_kit_sdk
    ```go
    exthttp.RegisterHttpHandler("/actions", exthttp.GetterAsHandler(action_kit_sdk.GetActionList))
    ```
+## Logging what an action does
+
+Use `execlog` for the lines that explain a run: what the action is about to change, what it found, why it failed.
+One call writes the line to the extension's log and to the run's execution log, which customers, Steadybuddy and
+coding agents connected through MCP read. The SDK adds the lines to the result of Prepare, Start, Status and Stop.
+
+```go
+func (a *ScaleAction) Start(ctx context.Context, state *ScaleState) (*action_kit_api.StartResult, error) {
+	execlog.Info(ctx, "Scaling deployment %s/%s from %d to %d replicas", state.Namespace, state.Name, state.Current, state.Desired)
+	...
+}
+```
+
+- `Info`, `Warn` and `Error` reach both logs; `Debug` only the extension's log.
+- Each call sends at most 20 info lines (`execlog.MaxInfoMessages`); the rest stay in the extension's log, and one line
+  says how many were left out. Warnings and errors are always sent. The same line is sent once per call.
+- Nothing is kept between calls: in a Status that runs every few seconds, log only when something changed.
+- When Stop returns an error, the SDK answers with an error response so that the agent retries the stop. The lines
+  are then only in the extension's log.
