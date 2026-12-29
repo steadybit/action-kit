@@ -63,7 +63,11 @@ func Collected(ctx context.Context) action_kit_api.Messages {
 	defer c.mu.Unlock()
 	messages := c.messages
 	if c.omitted > 0 {
-		messages = append(messages, message(action_kit_api.Info, fmt.Sprintf("%d more lines are only in the extension's log", c.omitted)))
+		text := fmt.Sprintf("%d more lines are only in the extension's log", c.omitted)
+		if c.omitted == 1 {
+			text = "1 more line is only in the extension's log"
+		}
+		messages = append(messages, message(action_kit_api.Info, text))
 	}
 	c.messages, c.sent, c.infos, c.omitted = nil, map[string]struct{}{}, 0, 0
 	return messages

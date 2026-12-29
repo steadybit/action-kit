@@ -115,6 +115,16 @@ func TestInfo_lines_beyond_the_limit_are_left_out_warnings_and_errors_never(t *t
 	}, got[MaxInfoMessages:])
 }
 
+func TestOne_left_out_line_is_named_in_the_singular(t *testing.T) {
+	captureLog(t)
+	ctx := WithCollector(context.Background(), uuid.New(), "a")
+	for i := 0; i <= MaxInfoMessages; i++ {
+		Info(ctx, "line %d", i)
+	}
+	got := texts(Collected(ctx))
+	assert.Equal(t, "info: 1 more line is only in the extension's log", got[len(got)-1])
+}
+
 func TestCollected_starts_over(t *testing.T) {
 	captureLog(t)
 	ctx := WithCollector(context.Background(), uuid.New(), "a")
