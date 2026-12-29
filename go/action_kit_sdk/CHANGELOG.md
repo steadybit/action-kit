@@ -4,6 +4,7 @@
 
 - feat: `execlog` writes an action's log line to the extension's log and to the run's execution log in one call, e.g. `execlog.Info(ctx, "Scaling deployment %s from %d to %d replicas", name, 3, 0)`. The SDK adds the lines to the result of Prepare, Start, Status and Stop. Each call sends at most 20 info lines; warnings and errors are always sent.
 - fix: the OS information Message is sent once per run instead of once per target, as long as the agent passes the run's id
+- fix: `RegisterCoverageEndpoints` registers `/coverage/meta` and `/coverage/counters` only in a binary built with `-cover`. Before, every extension served them, and an uninstrumented one answered with an empty body.
 - fix: the error title "Modify the state through the given state pointer" states the next step without "please"
 
 ## 1.4.4
