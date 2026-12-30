@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - fix: lines logged with `execlog` keep their order in the run's log. They no longer carry the extension's timestamp, which the agent could shift by up to a second; the agent stamps them when it receives them.
 
