@@ -57,7 +57,7 @@ func TestLines_reach_the_extension_log_and_the_execution_log(t *testing.T) {
 		"error: Failed to read the HPA",
 	}, texts(messages), "debug lines only go to the extension's log")
 	for _, m := range messages {
-		require.NotNil(t, m.Timestamp)
+		assert.Nil(t, m.Timestamp, "the agent stamps the line when it receives it, keeping the order")
 	}
 
 	podLog := buf.String()

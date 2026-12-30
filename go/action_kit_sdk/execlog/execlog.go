@@ -20,7 +20,6 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -142,7 +141,9 @@ func messageLevel(level zerolog.Level) action_kit_api.MessageLevel {
 	}
 }
 
+// message leaves Timestamp empty on purpose: the agent then stamps the line with the time it received the response,
+// in the order of the list. A timestamp set here would be shifted by an offset the agent derives from the response's
+// Date header, which only has whole seconds, and the line could land up to a second after lines logged later.
 func message(level action_kit_api.MessageLevel, text string) action_kit_api.Message {
-	now := time.Now()
-	return action_kit_api.Message{Level: &level, Message: text, Timestamp: &now}
+	return action_kit_api.Message{Level: &level, Message: text}
 }
