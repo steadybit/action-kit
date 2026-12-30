@@ -59,5 +59,7 @@ func (a *ScaleAction) Start(ctx context.Context, state *ScaleState) (*action_kit
 - Nothing is kept between calls: in a Status that runs every few seconds, log only when something changed.
 - Lines are sent with the result of the call they were logged in. A goroutine that keeps logging with the call's
   `ctx` after the call returned only reaches the extension's log.
+- In the run's log, the lines show the time the call returned, in the order they were logged, before the Messages
+  the action returns itself. The extension's log keeps the exact time of each line.
 - When Stop returns an error, the SDK answers with an error response so that the agent retries the stop. The lines
   are then only in the extension's log.

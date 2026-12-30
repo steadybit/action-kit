@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: lines logged with `execlog` keep their order in the run's log. They no longer carry the extension's timestamp, which the agent could shift by up to a second; the agent stamps them when it receives them.
+
 ## 1.5.0
 
 - feat: `execlog` writes an action's log line to the extension's log and to the run's execution log in one call, e.g. `execlog.Info(ctx, "Scaling deployment %s from %d to %d replicas", name, 3, 0)`. The SDK adds the lines to the result of Prepare, Start, Status and Stop. Each call sends at most 20 info lines; warnings and errors are always sent.
